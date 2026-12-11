@@ -68,7 +68,10 @@ The kernel owns everything from instruction one. gnoboot never regains control.
 | 0 | `0x01` | `serial` | *Reserved.* Never set by any gnoboot release to date. |
 | 1 | `0x02` | `fb_present` | The `fb_*` fields (§ 4) are populated. When clear, `fb_phys` is `0` and no framebuffer was found. |
 | 2 | `0x04` | `kaslr_no_entropy` | **v0.7.0.** `RDRAND` could not supply entropy, because it failed or (since v0.9.0) the CPU lacks it, so `kernel_base` (`0x70`) is the **deterministic fallback**, not a slide. A kernel reporting KASLR status **must** check this — a fallback base is a legal-looking slide value and is otherwise indistinguishable from a real one. |
-| 3–31 | | | **Reserved. Must be zero.** A consumer must ignore unknown bits, never reject on them. |
+| 3 | `0x08` | `kernel_trial` | **v0.10.0.** The running kernel is on its one trial, and its file is now `\boot\agnos.try`. If it comes up it must confirm itself (§ 9), or the next boot goes back to the previous kernel. |
+| 4 | `0x10` | `kernel_fallback` | **v0.10.0.** `\boot\agnos` was missing or failed gnoboot's checks, so `\boot\agnos.old` is the kernel to go back to. When bit 3 is clear, it is also the one now running. See § 9. |
+| 5 | `0x20` | `trial_capable` | **v0.10.0.** This gnoboot follows § 9: it will look for `\boot\agnos.new` and try it once. **Set on every boot**, whatever is on the ESP. Clear in 0.9.0 and older, which read only `\boot\agnos`. It is the gnoboot that started this kernel that speaks, so replacing gnoboot afterwards does not change the bit until the next boot. |
+| 6–31 | | | **Reserved. Must be zero.** A consumer must ignore unknown bits, never reject on them. |
 
 Flags are set with read-modify-write OR. The bits are independent and may be set
 by different stages of the boot.
@@ -126,13 +129,14 @@ site.
 ## 5. What gnoboot promises about the kernel image
 
 Guarantees a consumer may rely on, all enforced before `ExitBootServices` and
-all failing to a 4-character code on ConOut rather than proceeding:
+all failing to a 4-character code on ConOut rather than proceeding. They hold for
+every kernel file in § 9, not only `\boot\agnos`:
 
 - The image is **ELF64, little-endian, `EM_X86_64`**, and `e_type` is `ET_EXEC`
   or `ET_DYN`. Validated before any header field is used to drive an allocation.
 - **Every `PT_LOAD` segment is loaded**, not just the first. The program-header
-  table is bounded (`e_phentsize` = 56, `1 <= e_phnum <= 16`) and read in one
-  pass before anything is allocated.
+  table is bounded (`e_phentsize` = 56, `1 <= e_phnum <= 16`) and checked in
+  one pass before any memory is allocated for the kernel.
 - Each segment's `[p_filesz, p_memsz)` gap is **zero-filled**. UEFI 2.x §7.2
   declares `AllocatePages` memory undefined; the kernel's `.bss` is
   nevertheless zero on entry.
@@ -223,7 +227,110 @@ As of agnos **1.56.52**:
 | `initramfs_phys` / `size`, `cmdline_phys` | ⚠ **diagnostic only.** Printed as hex at boot; nothing acts on them. `core/initrd.cyr` still mounts a synthetic INDR image from a fixed `0x6000`, and there is no cmdline parser. This is the open cross-repo item — the ISO Stage-4 read-only live-`.iso` path needs it. |
 | `efi_st_phys` | ⚠ stored; no runtime-services caller yet |
 | `fb_mode_current` / `fb_mode_max` | ⚠ diagnostic |
+| `flags` bits 3 and 4 (`kernel_trial`, `kernel_fallback`) | ❌ **not read by any released agnos**, so every trial ends after one boot. Read in the agnos tree for 1.57.20 (`kernel/core/esp.cyr`). |
+| `flags` bit 5 (`trial_capable`) | ❌ **not read by any released agnos.** In the agnos tree for 1.57.20 an install is refused, with a reason, when it is clear. |
 | `fb_mode_chosen` | ❌ **not read.** Newly functional at 0.7.1 (it carried no valid value before). A burn wanting the scanout answer needs a kernel-side reader at `0x78`. |
+
+## 9. The kernel files on the ESP, and trying a new one
+
+> Since 0.10.0. The reasons are in
+> [ADR 0002](../adr/0002-trial-kernel-by-rename.md). agnos's half is in its tree for 1.57.20 and was not released on
+> 2026-12-11. agnos 1.57.19 and older do not have it.
+
+gnoboot starts a new kernel **at most once**. Unless that kernel confirms that it came up, every later boot uses the
+previous one.
+
+### Names
+
+All are 8.3 names in `\boot` on the partition gnoboot was loaded from.
+
+| Name | What it is | Created by |
+|---|---|---|
+| `agnos` | The default kernel. It has come up, or it was put there from outside. | agnos, when it confirms; or an installer |
+| `agnos.new` | A complete new kernel that has not been started. | the installer (`ark`) |
+| `agnos.try` | A new kernel that has been started and not confirmed. | gnoboot |
+| `agnos.old` | The default kernel before this one. | agnos, when it confirms |
+
+gnoboot reads no other name. Its only write is the rename of `agnos.new` to `agnos.try`, and it deletes nothing.
+
+### What gnoboot does
+
+1. Reads and checks `agnos`. If it is missing or refused, sets `flags` bit 4 and does the same with `agnos.old`.
+2. If `agnos.try` exists, an earlier trial was never confirmed. There is no trial this time, and `agnos.new` is not read.
+3. Otherwise, if `agnos.new` exists and passes the checks, gnoboot renames it to `agnos.try`, flushes, and looks for both
+   names again. If all of that worked, it starts the new kernel with `flags` bit 3 set. **If any of it did not work, the
+   new kernel is not started.**
+4. In every other case it starts the kernel from step 1, in the same boot. A new kernel refused by the checks keeps the
+   name `agnos.new`, and is refused again on the next boot.
+
+If nothing is left to start, gnoboot says so and returns to the firmware. It does not start `agnos.try` again.
+
+The rename comes before gnoboot's last checks. If gnoboot itself stops after it, for example at `fail @ RAM`, the trial is
+used up although the new kernel never started. The next boot is the previous kernel, and the new one has to be installed
+again.
+
+gnoboot prints what it found and which file it is loading. When the boot is not an ordinary one, it leaves that on screen
+for two seconds.
+
+### What the kernel reads
+
+Bit 5 `trial_capable` says that any of this applies. When it is clear, so are the other two.
+
+| bit 3 `kernel_trial` | bit 4 `kernel_fallback` | Running | Kernel to go back to |
+|---|---|---|---|
+| 0 | 0 | `agnos` | — |
+| 0 | 1 | `agnos.old` | — |
+| 1 | 0 | `agnos.try` | `agnos` |
+| 1 | 1 | `agnos.try` | `agnos.old`, if there is one |
+
+**A kernel must not decide this by looking at the directory.** `agnos.try` is there while a trial runs and also after one
+failed. A previous kernel that confirmed on seeing it would make a broken kernel the default.
+
+### Confirming
+
+Only a kernel that was started with bit 3 set may confirm, and only once in that boot. It does these steps in this order,
+and **flushes to the device after each one**:
+
+1. If bit 4 is clear: delete `agnos.old` if it exists, then rename `agnos` to `agnos.old`.
+   If bit 4 is set: delete `agnos` if it exists. **Leave `agnos.old` alone; it is the only good kernel there is.**
+2. Rename `agnos.try` to `agnos`.
+
+If a step fails, stop there and say so. Every state between two steps boots the previous kernel.
+
+**After a confirm, treat bits 3 and 4 as clear for the rest of that boot.** They stay set in `boot_info`, and they describe
+the ESP as gnoboot found it. An installer that still acted on bit 4 would undo the confirm.
+
+**When.** agnos decides what counts as up. At the least, the kernel has mounted its root filesystem and started its first
+program, because a confirmed kernel has to be able to install the next one. Confirming is the kernel's own work, and an
+ordinary program must not be able to ask for it.
+
+If the machine resets before the confirm, for any reason, the trial counts as failed.
+
+### Installing
+
+An installer running on AGNOS does this, flushing after each step:
+
+1. Stop, and say why, if bit 5 is clear: this gnoboot does not look at `agnos.new`, so the kernel would never be tried.
+   Stop too if this boot is a trial that has not been confirmed.
+2. If bit 4 is set and `agnos.old` exists, put the running kernel back first: delete `agnos` if it exists, then rename
+   `agnos.old` to `agnos`. After this, treat bit 4 as clear.
+3. Delete `agnos.new` and `agnos.try` if they exist, **before writing anything**. A power cut inside the firmware's
+   rename can leave both names pointing at the same clusters. Deleting one of them after the new file is written could
+   free clusters that the new file is using. While `agnos.try` is there, gnoboot will not try anything.
+4. Write the new kernel under a name gnoboot does not read, such as `agnos.tmp`. Read it back and compare.
+5. Rename `agnos.tmp` to `agnos.new`.
+
+Leave a few clusters free. On a full ESP the firmware's rename can lose `agnos.new`. The old kernel still boots.
+
+`agnos.new` must never be visible half-written. gnoboot refuses a file that is too short for its own headers, but it has
+no checksum, and a file with the right length and the wrong contents looks like a kernel to it.
+
+### What this does not do
+
+- **A kernel that hangs stays hung until someone resets the machine.** The firmware watchdog ends at `ExitBootServices`.
+  One that resets the machine or triple faults gets back to gnoboot by itself. One whose fault handler halts does not.
+- `\boot\initramfs` and `\boot\cmdline` are shared by all the kernels, and are not versioned with them.
+- A kernel without the confirm code is tried once and then set aside, even if it works.
 
 ## Errata
 
@@ -284,6 +391,8 @@ Benign today: the over-read stays inside gnoboot's `.data` and nothing consumes
 those 8 bytes. But it means agnos has **no working bound** from `struct_size`,
 which is the one mechanism § 6 relies on for forward compatibility.
 
+**Status: fixed in the agnos tree for 1.57.20**, not released on 2026-12-11.
+
 **Fix (agnos-side)**: `load32(src + 8)`. One token. Filed here rather than
 changed, because gnoboot does not modify agnos.
 
@@ -302,6 +411,6 @@ Changes to this document require a corresponding gnoboot release and a
 CHANGELOG entry. Breaking changes — anything violating § 6 — additionally
 require a **major** version bump and a migration note, per `CLAUDE.md`.
 
-The v1.0 freeze makes § 2 through § 7 immutable for the 1.x series. § Errata
+The v1.0 freeze makes § 2 through § 7, and the names and rules in § 9, immutable for the 1.x series. § Errata
 must be empty, or every remaining entry consciously accepted in writing, before
 that freeze.

@@ -6,6 +6,82 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-11
+
+A new kernel is tried once, and the old one comes back unless the new one confirms that it came up.
+This is gnoboot's half of
+[one kernel path and no way back](docs/development/issues/2026-12-10-one-kernel-path-and-no-way-back.md).
+It needs an agnos that does its half, which is built for 1.57.20: with an older agnos a new kernel is
+tried once and then set aside, even if it works. Magic, struct version, `struct_size` and every `boot_info` offset
+are unchanged.
+
+### Fixed
+
+- **gnoboot gave up when `ExitBootServices` refused, and the machine did not boot.** The firmware may
+  change the memory map between `GetMemoryMap` and `ExitBootServices`, and UEFI 2.10 § 7.4.6 then says
+  to call both again. gnoboot printed `fail @ EBS` and stopped instead. It now asks again, up to eight
+  times. **0.9.0 has this too**, and it depends on what the firmware's memory pool looks like, so small
+  differences decide it. Measured under OVMF from an NVMe disk: 0.9.0 failed 111 of 240 boots with an
+  initramfs and a cmdline on the ESP, and none of 100 without them. This release without the retry
+  failed 173 of 300 fallback boots, and 293 of 300 on a loaded host. With it, 600 of 600 boot. From a
+  virtio disk 100 of 100 failed without it. No IDE or USB boot failed, and every gate used IDE, which
+  is why none of them had seen it.
+
+### Added
+
+- **Trial boots.** gnoboot starts `\boot\agnos.new` once. It first renames the file to
+  `\boot\agnos.try`, and it never starts a file with that name, so a kernel that hangs or resets is
+  followed by the old one. If the rename cannot be shown to have worked, the new kernel is not
+  started. The contract is `docs/standards/handoff-protocol.md` § 9, and the reasons are in ADR 0002.
+- **`\boot\agnos.old` as a second chance.** It is loaded when `\boot\agnos` is missing or fails the
+  checks. Before, that stopped the boot.
+- **Three `flags` bits:** bit 3 `kernel_trial`, bit 4 `kernel_fallback` and bit 5 `trial_capable`. They
+  were reserved, and a consumer already had to ignore bits it does not know. **Bit 5 is set on every
+  boot**, so `flags` now reads `0x22` where 0.9.0 gave `0x02`. It tells an installer that this gnoboot
+  will look at `\boot\agnos.new`; 0.9.0 and older do not, and say nothing.
+- **gnoboot says which file it is loading, and why** if it is not the ordinary one. In that case the
+  lines stay on screen for two seconds before the kernel starts.
+- **`tests/trial_boot.py`**, in CI: 106 cases under OVMF, from an NVMe disk except where a case says
+  otherwise.
+- **Two cases in `tests/pre_ebs.sh`:** a memory map that changes three times before
+  `ExitBootServices`, and one that changes every time.
+
+### Changed
+
+- **The kernel file is read whole, checked in memory, and copied into place.** It used to be read one
+  segment at a time. This happens on every boot. It is needed because EDK2's FAT driver will not read
+  from a volume after a write to it has failed, so the kernel to go back to must be in memory before
+  the rename. The buffer is freed before the memory map is taken. **This has not run on iron.**
+- `\boot\initramfs` and `\boot\cmdline` are read before the kernel instead of after, for the same
+  reason.
+- **An ordinary boot prints one more line**, `gnoboot: loading \boot\agnos`.
+- Failure code `LD` is gone, because there is no separate segment read. A kernel file over 1 GiB now
+  fails at `SZ`.
+- The image grew from 22,016 to 27,648 bytes.
+
+### Verified
+
+Under OVMF only. **Not run on iron**; the issue lists what a burn has to check.
+
+- `tests/trial_boot.py` **106/106** with agnos 1.57.14 and again with 1.57.19. `fsck.fat` finds
+  nothing wrong after a boot that started from a clean ESP, with one exception: when the ESP and its
+  directory are both full, EDK2 loses the candidate's name and leaves its clusters behind.
+- The same suite against the 0.9.0 image: 105 of 106 fail. The last one builds its own bootloader
+  and ignores the image. Without the `ExitBootServices` retry, 30 fail. Seventeen copies of the
+  source with one other rule broken in each were run before the retry and the last four cases were
+  added: every copy failed, and each of the 102 cases then failed for at least one of them.
+- The disk writes were logged under QEMU. An ordinary boot writes nothing. A trial boot writes two
+  sectors and flushes the device, before the kernel starts.
+- The agnosticos disk image (agnos 1.57.19, NVMe) went through a trial, a confirm done from the host,
+  the new default, a candidate that hangs at entry, and back, reaching the `agnsh` prompt each time a
+  working kernel was due.
+- Existing gates pass as they did in a baseline taken first: structural, OVMF smoke,
+  `malformed_kernel.sh` **18/18**, `multi_ptload.sh`, `pre_ebs.sh`, `cyrius test`, `bench` and `fuzz`.
+  `kaslr.sh` and `multi_ptload.sh` on a PIE kernel pass too; those two had no baseline run. Every CI
+  step also passes in an Ubuntu 24.04 container held to 4 CPUs. The
+  handoff tail was disassembled: nothing between `mov rdi,rax` and `jmp rax`
+  writes RDI.
+
 ## [0.9.0] — 2026-11-01
 
 Pre-EBS hardening: closes audit **F8**, the two remaining M7 hooks, and the `rdrand` fault found

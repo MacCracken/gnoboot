@@ -19,4 +19,7 @@ Decisions about gnoboot — what we chose, the context, and the consequences we 
 
 ## Index
 
-_No ADRs yet. Add the first as `0001-kebab-case-title.md`._
+| # | Title |
+|---|---|
+| [0001](0001-sovereign-struct-over-multiboot2.md) | Sovereign boot-info struct over multiboot2 |
+| [0002](0002-trial-kernel-by-rename.md) | Try a new kernel once, recorded by renaming it on the ESP |

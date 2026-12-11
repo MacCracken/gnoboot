@@ -82,6 +82,8 @@ handoff is working), not just gnoboot's banner.
   firmware-call dispatch). Auto-resolved by `cyrius deps`.
 - `tests/verify_pe.sh` — fast structural gate.
 - `tests/ovmf_smoke.sh` — runtime gate.
+- `tests/trial_boot.py` — a new kernel is tried once, and the old one comes
+  back. Takes case names as arguments: `tests/trial_boot.py torn refused`.
 - `build/` — output (gitignored).
 
 ## Adding firmware-call code

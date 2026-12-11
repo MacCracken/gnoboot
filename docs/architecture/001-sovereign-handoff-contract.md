@@ -71,7 +71,11 @@ about the code rather than the wire:
    there is no path back to UEFI Boot Services. Any code path that
    calls firmware services (efi_print, AllocatePages, file I/O) must
    complete *before* EBS.
-2. **The memmap must be fresh.** Any firmware service call between
+2. **The memmap must be fresh, and even a fresh one can be refused.** The
+   firmware can change the map on its own between the two calls, so since
+   v0.10.0 gnoboot repeats both when `ExitBootServices` refuses, as UEFI
+   2.10 § 7.4.6 asks. After the first refusal only memory services may be
+   called, so it does not print until it has given up. Any firmware service call between
    `GetMemoryMap` and `ExitBootServices` may invalidate the `mm_key`,
    and EBS will return `EFI_INVALID_PARAMETER`. gnoboot's pattern: do
    GetMemoryMap, *no firmware calls*, EBS. (efi_print before

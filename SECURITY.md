@@ -37,7 +37,10 @@ gnoboot defends against:
   `EFI_BUFFER_TOO_SMALL` is honored rather than the map being truncated
   into a short buffer.)*
 - **Map-key invalidation** — any unintended firmware call between
-  `GetMemoryMap` and `ExitBootServices` invalidates the snapshot.
+  `GetMemoryMap` and `ExitBootServices` invalidates the snapshot, and the
+  firmware can also change the map by itself. When `ExitBootServices`
+  refuses, gnoboot takes a new map and asks again, up to eight times
+  *(v0.10.0; before that it stopped at the first refusal)*.
   **No firmware service runs between those two calls.** The path is
   straight-line except for one v0.9.0 helper, `boot_info_sane`, which
   only reads gnoboot's own memory; if it fails, EBS is abandoned, so
@@ -48,6 +51,13 @@ gnoboot defends against:
   each bounded before use, so a firmware reporting a nonsense value
   cannot drive an unbounded loop or a divide-by-zero pre-EBS.
   *(v0.7.0, audit F9.)*
+
+**One write to the ESP**: before starting a new kernel, gnoboot renames
+`\boot\agnos.new` to `\boot\agnos.try`, and that is the only thing it
+ever writes. If the rename cannot be shown to have worked, the new kernel
+is not started. The kernel to go back to is read into memory first, so a
+failed write cannot cost the machine its boot. See
+[`handoff-protocol.md` § 9](docs/standards/handoff-protocol.md).
 
 **Fails loudly, not open**: when `RDRAND` cannot supply entropy for the
 KASLR slide, gnoboot loads at a deterministic fallback base **and sets
@@ -63,8 +73,9 @@ gnoboot does **not** (currently) defend against:
   write access can substitute `\EFI\BOOT\BOOTX64.EFI`. v0.x defers
   to UEFI Secure Boot (when enabled) for binary signing; post-v1
   may integrate signed boot directly.
-- **Modified kernel binary** — gnoboot loads `\boot\agnos` without
-  verifying a signature. v0.x relies on filesystem trust + Secure
+- **Modified kernel binary** — gnoboot loads `\boot\agnos`,
+  `\boot\agnos.new` and `\boot\agnos.old` without verifying a
+  signature. v0.x relies on filesystem trust + Secure
   Boot's chain. Future TPM-measured-boot work is post-v1.
 - **Firmware compromise** — gnoboot trusts UEFI Boot Services'
   return values. A compromised firmware can lie about memmaps,

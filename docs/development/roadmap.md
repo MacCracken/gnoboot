@@ -4,36 +4,38 @@
 > [`state.md`](state.md), history in [`CHANGELOG.md`](../../CHANGELOG.md). Shipped
 > work does not stay here.
 
-**Released: 0.8.3.** Next: **0.9.0**, implemented and awaiting its tag.
+**Released: 0.9.0.** Next: **0.10.0**, cut on 2026-12-11 and awaiting its tag.
 
 | Release | Theme | Closes |
 |---|---|---|
-| **0.9.0** | Pre-EBS hardening | audit F8, the remaining M7 hooks, RDRAND CPUID check |
-| 0.9.1 | Handoff contract closure | errata E2 and E3 |
+| **0.10.0** | A new kernel is tried once | gnoboot's half of [one kernel path and no way back](issues/2026-12-10-one-kernel-path-and-no-way-back.md) |
+| 0.10.x | Handoff contract closure | errata E2 and E3 |
 | 1.0.0 | Handoff contract freeze | the v1.0 criteria below |
 
-## 0.9.0 — Pre-EBS hardening
+## 0.10.0 — Trial kernel with a way back
 
-- [x] **Audit F8: let the memory map grow.** Two-call sizing on every boot, with
-      the map in its own `EfiLoaderData` allocation.
-- [x] **Memmap sanity (M7):** failure code `RAM`.
-- [x] **`boot_info` self-consistency (M7):** failure code `BI`.
-- [x] **Check CPUID before `rdrand`.**
-- [x] Regression cases: `tests/pre_ebs.sh` in CI, a no-RDRAND case in
-      `tests/kaslr.sh`.
+A new kernel is started once. Unless it confirms that it came up, the next boot is the previous kernel.
+[ADR 0002](../adr/0002-trial-kernel-by-rename.md) has the reasons and
+[`handoff-protocol.md` § 9](../standards/handoff-protocol.md) the contract.
 
-These hooks are always on. M7 specced an opt-out through `/boot/gnoboot.cfg`, but
-gnoboot has no config parser, and these checks do not justify adding one.
+- [x] **gnoboot's half**, tested under OVMF: `tests/trial_boot.py`. Its CI step has not run on GitHub yet.
+- [ ] **agnos's half:** confirm a trial, and install `\boot\agnos.new`. Built in the agnos tree for 1.57.20, with its own
+      smoke (`scripts/smoke/esp-trial-smoke.sh`), and not released. `ark` does not use it yet. Until a release has it,
+      every trial ends after one boot.
+- [ ] **Tag 0.10.0.** agnos 1.57.20 refuses to install a kernel unless `flags` bit 5 (`trial_capable`) is set, and 0.9.0
+      does not set it. Until this is out, a kernel cannot be installed from agnos at all.
+- [ ] **On iron.** This is gnoboot's first write to the ESP, through a firmware driver OVMF cannot stand in for. The
+      issue lists what to check.
 
-## 0.9.1 — Handoff contract closure
+## 0.10.x — Handoff contract closure
 
 The spec requires each erratum closed or consciously accepted before the freeze.
 
 - [ ] **E3 (gnoboot):** `flags` bit 0 `serial` is specified but no release has ever
       set it. Give it a meaning or retire it.
-- [ ] **E2 (agnos):** `kernel/arch/x86_64/mbi.cyr` still reads `struct_size` with
-      `load64` at agnos 1.57.14, so its bound is inert. Needs `load32` on the agnos
-      side, or an explicit acceptance recorded in the spec.
+- [ ] **E2 (agnos):** `kernel/arch/x86_64/mbi.cyr` reads `struct_size` with `load64`
+      through agnos 1.57.19, so its bound is inert. Fixed in the agnos tree for
+      1.57.20. Close it when that is released.
 - [ ] Refresh the spec's § 8 consumer status, which still describes agnos 1.56.52.
 
 ## 1.0.0 — Handoff contract freeze
@@ -45,7 +47,8 @@ spinoffs) can then depend on a stable boot ABI.
 - [ ] **Handoff struct frozen:** layout stable, no field renames, magic `0x41474E4F`
       locked, spec § Errata empty or consciously accepted.
 - [ ] **Public surface frozen:** gnoboot is a binary, so this means the handoff
-      contract and the ESP paths it reads, all documented.
+      contract and the ESP paths it reads, all documented. The trial kernel added three
+      paths and three `flags` bits. Do not freeze them before agnos has used them.
 - [ ] **Test coverage adequate:** 0.8.2 and 0.8.3 shipped, and structural and OVMF
       gates green in CI.
 - [ ] **Iron-verified on 2+ platforms:** NUC AMD plus at least one other Zen or
@@ -100,6 +103,8 @@ sections, AGNOS needs to integrate with Microsoft 3rd-party UEFI CA
 
 ### Multi-kernel selection menu
 
+The trial kernel above covers the upgrade case. What a menu would add is choosing by hand.
+
 `/boot/gnoboot.cfg` declares 2+ kernels (current, previous, recovery,
 testing). Boot menu via ConOut with keyboard input (timer-driven
 default). Useful for in-place kernel upgrades that can roll back if
@@ -110,7 +115,9 @@ the new build doesn't boot.
 Robust upgrade pattern: two `\boot\agnos.a` / `\boot\agnos.b` slots,
 gnoboot tries the "active" one, on boot failure (kernel resets within
 N seconds or doesn't ack a heartbeat) switches the active marker.
-Builds on multi-kernel selection.
+Builds on multi-kernel selection. The trial kernel does this for the
+kernel file, and ADR 0002 says why it does not use two equal slots.
+What it lacks is noticing a hang without someone resetting the machine.
 
 ### Disk encryption integration (LUKS / sovereign equivalent)
 

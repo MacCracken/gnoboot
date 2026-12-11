@@ -21,21 +21,22 @@ include "lib/fnptr.cyr"
 
 # === UTF-16LE strings ====================================================
 
-# "gnoboot v0.9.0: handing off to kernel\r\n\0" — 39 CHAR16 = 78 bytes; N=10 → 80.
+# "gnoboot v0.10.0: handing off to kernel\r\n\0" — 41 CHAR16 = 82 bytes; N=11 → 88.
 # Version string is hand-synced with `VERSION` + `cyrius.cyml` at every
 # release tag; see CLAUDE.md § Release Checklist. The OVMF smoke test's
 # default EXPECT matches the literal "gnoboot v<VERSION>" prefix here.
-var msg_pre[10] = {
-    0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x62,0x00,    # gnob
-    0x6F,0x00, 0x6F,0x00, 0x74,0x00, 0x20,0x00,    # 'oot '
-    0x76,0x00, 0x30,0x00, 0x2E,0x00, 0x39,0x00,    # 'v0.9'
-    0x2E,0x00, 0x30,0x00, 0x3A,0x00, 0x20,0x00,    # '.0: '
-    0x68,0x00, 0x61,0x00, 0x6E,0x00, 0x64,0x00,    # hand
-    0x69,0x00, 0x6E,0x00, 0x67,0x00, 0x20,0x00,    # 'ing '
-    0x6F,0x00, 0x66,0x00, 0x66,0x00, 0x20,0x00,    # 'off '
-    0x74,0x00, 0x6F,0x00, 0x20,0x00, 0x6B,0x00,    # 'to k'
-    0x65,0x00, 0x72,0x00, 0x6E,0x00, 0x65,0x00,    # erne
-    0x6C,0x00, 0x0D,0x00, 0x0A,0x00, 0x00,0x00     # 'l\r\n' + null pad
+var msg_pre[11] = {
+    0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x62,0x00,     # 'gnob'
+    0x6F,0x00, 0x6F,0x00, 0x74,0x00, 0x20,0x00,     # 'oot '
+    0x76,0x00, 0x30,0x00, 0x2E,0x00, 0x31,0x00,     # 'v0.1'
+    0x30,0x00, 0x2E,0x00, 0x30,0x00, 0x3A,0x00,     # '0.0:'
+    0x20,0x00, 0x68,0x00, 0x61,0x00, 0x6E,0x00,     # ' han'
+    0x64,0x00, 0x69,0x00, 0x6E,0x00, 0x67,0x00,     # 'ding'
+    0x20,0x00, 0x6F,0x00, 0x66,0x00, 0x66,0x00,     # ' off'
+    0x20,0x00, 0x74,0x00, 0x6F,0x00, 0x20,0x00,     # ' to '
+    0x6B,0x00, 0x65,0x00, 0x72,0x00, 0x6E,0x00,     # 'kern'
+    0x65,0x00, 0x6C,0x00, 0x0D,0x00, 0x0A,0x00,     # 'el\r\n'
+    0x00,0x00                                       # 'NUL'
 };
 
 # Failure template: "gnoboot: fail @ XXXX\r\n\0\0" — 24 CHAR16 = 48 bytes; N=6.
@@ -58,7 +59,7 @@ var code_li [1] = { 0x4C,0x00, 0x49,0x00, 0x20,0x00, 0x20,0x00 };    # "LI  "  H
 var code_sfs[1] = { 0x53,0x00, 0x46,0x00, 0x53,0x00, 0x20,0x00 };    # "SFS "  HandleProtocol(SimpleFileSystem)
 var code_vol[1] = { 0x56,0x00, 0x4F,0x00, 0x4C,0x00, 0x20,0x00 };    # "VOL "  OpenVolume
 var code_opn[1] = { 0x4F,0x00, 0x50,0x00, 0x4E,0x00, 0x20,0x00 };    # "OPN "  Open(\boot\agnos)
-var code_rd [1] = { 0x52,0x00, 0x44,0x00, 0x20,0x00, 0x20,0x00 };    # "RD  "  file Read
+var code_rd [1] = { 0x52,0x00, 0x44,0x00, 0x20,0x00, 0x20,0x00 };    # "RD  "  kernel file Read
 var code_elf[1] = { 0x45,0x00, 0x4C,0x00, 0x46,0x00, 0x20,0x00 };    # "ELF "  ELF identity reject (magic / class / data / type / machine)
 var code_sp [1] = { 0x53,0x00, 0x50,0x00, 0x20,0x00, 0x20,0x00 };    # "SP  "  SetPosition
 var code_pt [1] = { 0x50,0x00, 0x54,0x00, 0x20,0x00, 0x20,0x00 };    # "PT  "  no PT_LOAD segment in the program-header table
@@ -70,7 +71,6 @@ var code_phn[1] = { 0x50,0x00, 0x48,0x00, 0x4E,0x00, 0x20,0x00 };    # "PHN "  e
 var code_sz [1] = { 0x53,0x00, 0x5A,0x00, 0x20,0x00, 0x20,0x00 };    # "SZ  "  segment bounds reject (filesz>memsz, past EOF, over cap, misaligned)
 var code_shr[1] = { 0x53,0x00, 0x48,0x00, 0x52,0x00, 0x20,0x00 };    # "SHR "  short read — firmware transferred fewer bytes than asked
 var code_ap [1] = { 0x41,0x00, 0x50,0x00, 0x20,0x00, 0x20,0x00 };    # "AP  "  AllocatePages
-var code_ld [1] = { 0x4C,0x00, 0x44,0x00, 0x20,0x00, 0x20,0x00 };    # "LD  "  segment Read
 var code_vfy[1] = { 0x56,0x00, 0x46,0x00, 0x59,0x00, 0x20,0x00 };    # "VFY "  post-load ELF magic re-check
 var code_mm [1] = { 0x4D,0x00, 0x4D,0x00, 0x20,0x00, 0x20,0x00 };    # "MM  "  GetMemoryMap
 var code_ebs[1] = { 0x45,0x00, 0x42,0x00, 0x53,0x00, 0x20,0x00 };    # "EBS "  ExitBootServices
@@ -84,6 +84,36 @@ var path[3] = {
     0x62,0x00, 0x6F,0x00, 0x6F,0x00, 0x74,0x00,
     0x5C,0x00,
     0x61,0x00, 0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x73,0x00
+};
+
+# The other three kernel names (docs/standards/handoff-protocol.md § 9), each
+# 16 CHAR16 = 32 bytes; N=4.
+#   .new  a new kernel nobody has started
+#   .try  a new kernel gnoboot has started, and that has not confirmed itself
+#   .old  the default kernel before this one
+var path_new[4] = {
+    0x5C,0x00,
+    0x62,0x00, 0x6F,0x00, 0x6F,0x00, 0x74,0x00,
+    0x5C,0x00,
+    0x61,0x00, 0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x73,0x00,
+    0x2E,0x00, 0x6E,0x00, 0x65,0x00, 0x77,0x00,
+    0x00,0x00
+};
+var path_try[4] = {
+    0x5C,0x00,
+    0x62,0x00, 0x6F,0x00, 0x6F,0x00, 0x74,0x00,
+    0x5C,0x00,
+    0x61,0x00, 0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x73,0x00,
+    0x2E,0x00, 0x74,0x00, 0x72,0x00, 0x79,0x00,
+    0x00,0x00
+};
+var path_old[4] = {
+    0x5C,0x00,
+    0x62,0x00, 0x6F,0x00, 0x6F,0x00, 0x74,0x00,
+    0x5C,0x00,
+    0x61,0x00, 0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x73,0x00,
+    0x2E,0x00, 0x6F,0x00, 0x6C,0x00, 0x64,0x00,
+    0x00,0x00
 };
 
 # Path: UTF-16LE "\boot\initramfs\0" — 16 CHAR16 = 32 bytes; N=4.
@@ -178,7 +208,10 @@ var acpi10_guid[2] = {
 #   0x0C  u32   flags            (bit 0=serial, bit 1=fb_present,
 #                                  bit 2=kaslr_no_entropy — v0.7.0: RDRAND
 #                                  failed, so kernel_base at 0x70 is the
-#                                  DETERMINISTIC fallback, not a slide.
+#                                  DETERMINISTIC fallback, not a slide;
+#                                  bit 3=kernel_trial, bit 4=kernel_fallback,
+#                                  bit 5=trial_capable, set on every boot:
+#                                  see "Choosing a kernel" below.
 #                                  Set with read-modify-write OR, never a
 #                                  bare store: the bits are independent.)
 #   0x10  u64   initramfs_phys   (v0.5.0: \boot\initramfs base; 0 if absent)
@@ -261,11 +294,11 @@ var boot_info[16] = {
     0x02, 0x00, 0x00, 0x00,
     # 0x08: struct_size = 128 (0x80), was 120 (0x78) through v0.7.0
     0x80, 0x00, 0x00, 0x00,
-    # 0x0C: flags = 0 (fb_present bit set at runtime if GOP captured;
-    #       everything else zero via trailing-zero fill; fb_size at 0x68
-    #       filled at runtime alongside the other fb fields; END tag at
-    #       0x70 is type=0 because trailing zeros put 0 there too)
-    0x00, 0x00, 0x00, 0x00
+    # 0x0C: flags = 0x20, trial_capable: this gnoboot looks for a new kernel, so
+    #       an installer that sees the bit knows \boot\agnos.new will be tried.
+    #       It is a constant. The other bits are set at runtime, and the rest of
+    #       the struct is zero until then.
+    0x20, 0x00, 0x00, 0x00
 };
 
 # RDRAND entropy for KASLR (agnos 1.47.3). Retries up to 10x on CF=0 per Intel's
@@ -329,18 +362,8 @@ fn rdrand_u64() {
 var li_out[1];
 var sfs_out[1];
 var root_out[1];
-var file_out[1];
 var gop_out[1];
-var read_sz[1];
 var alloc_addr[1];
-var elf_hdr[8];
-# v0.7.0: the whole program-header table is read once into memory and iterated
-# there, instead of the old single 56-byte phdr read. Two reasons: it removes a
-# second SetPosition/Read round trip per segment, and it means the file-bounds
-# check happens ONCE, before any header field is trusted. 16 x 56 = 896 bytes;
-# PH_MAX=16 is enforced at parse time, so this buffer cannot be overrun.
-var phdrs[112];
-var kfile_sz[1];          # \boot\agnos size from GetInfo — the bound for every p_offset/p_filesz
 var g_rdrand_fail[1];     # set by rdrand_u64 when RDRAND gave up → boot_info flags bit 2
 var mm_probe[1];          # sizing call's buffer: never written, the size passed is 0
 var mm_phys[1];           # the map's AllocatePages region → boot_info memmap_phys
@@ -364,6 +387,23 @@ var cmdline_size_v[1];    # receives cmdline byte count (size unused, phys only)
 var g_root[1];            # OpenVolume root EFI_FILE_PROTOCOL*
 var g_fn_open[1];         # root->Open fn ptr
 var g_fn_alloc[1];        # BootServices->AllocatePages fn ptr
+var g_fn_free[1];         # BootServices->FreePages fn ptr
+var kfile_sz[1];          # byte count of the kernel to go back to
+var cand_sz[1];           # byte count of \boot\agnos.new
+var g_code[1];            # load_esp_blob: address of the 4-char code for its last failure
+
+# --- Kernel loading ------------------------------------------------------
+var img_lo[1];            # elf_check: lowest PT_LOAD p_paddr, page-aligned down
+var img_pages[1];         # elf_check: pages spanned by every PT_LOAD
+var k_base[1];            # elf_place: where the kernel was loaded
+var k_pages[1];           # elf_place: pages allocated there
+var k_jump[1];            # elf_place: its entry point
+
+# Everything gnoboot has said about the choice of kernel, kept as UTF-16LE so it
+# can be printed again after the screen is cleared. 256 x 8 = 2048 bytes.
+var notes[256];
+var notes_len[1];         # CHAR16 used, not counting the terminator
+var notes_n[1];           # lines
 
 
 # === Helpers ============================================================
@@ -392,6 +432,43 @@ fn efi_fail(st, code): i64 {
     store64(&msg_fail + 32, load64(code));
     efi_print(st, &msg_fail);
     return 0;
+}
+
+# Add ASCII text to `notes`. Stops short rather than overrun: 1000 of 1024 CHAR16.
+fn note_add(msg): i64 {
+    var n = load64(&notes_len);
+    var i = 0;
+    while (load8(msg + i) != 0) {
+        if (n < 1000) { store16(&notes + n * 2, load8(msg + i)); n = n + 1; }
+        i = i + 1;
+    }
+    store16(&notes + n * 2, 0);
+    store64(&notes_len, n);
+    return 0;
+}
+
+# Say one line now, and again after the screen is cleared.
+fn note(st, msg): i64 {
+    var from = load64(&notes_len);
+    note_add("gnoboot: ");
+    note_add(msg);
+    note_add("\r\n");
+    store64(&notes_n, load64(&notes_n) + 1);
+    return efi_print(st, &notes + from * 2);
+}
+
+# efi_fail for a failure the boot survives: the same line, kept like any note.
+fn note_fail(st, code): i64 {
+    var text[8];
+    var i = 0;
+    while (i < 4) { store8(&text + i, load8(code + i * 2)); i = i + 1; }
+    store8(&text + 4, 0);
+    var from = load64(&notes_len);
+    note_add("gnoboot: fail @ ");
+    note_add(&text);
+    note_add("\r\n");
+    store64(&notes_n, load64(&notes_n) + 1);
+    return efi_print(st, &notes + from * 2);
 }
 
 # v0.9.0 memmap sanity (roadmap M7). Is there at least one free region, and at
@@ -433,7 +510,7 @@ fn boot_info_sane(): i64 {
     if ((load32(&boot_info + 0x04) & 0xFFFFFFFF) != 2)          { return 0; }
     if ((load32(&boot_info + 0x08) & 0xFFFFFFFF) != 0x80)       { return 0; }
     var flags = load32(&boot_info + 0x0C) & 0xFFFFFFFF;
-    if ((flags >> 3) != 0) { return 0; }
+    if ((flags >> 5) != 1) { return 0; }                    # trial_capable set, reserved bits clear
     var count = load32(&boot_info + 0x30) & 0xFFFFFFFF;
     var ent   = load32(&boot_info + 0x34) & 0xFFFFFFFF;
     if (load64(&boot_info + 0x28) == 0) { return 0; }       # memmap_phys
@@ -453,73 +530,425 @@ fn boot_info_sane(): i64 {
     return 1;
 }
 
-# Load an OPTIONAL ESP file into a fresh EfiLoaderData region and report
-# its byte length through size_out. Returns the physical base on success,
-# or 0 on ANY failure (file absent, GetInfo / AllocatePages / Read error)
-# — the caller then leaves the matching boot_info field at 0, exactly like
-# the GOP-absent path. Optional-and-benign is MANDATORY: a normal AGNOS
-# boot (writable .img with no initramfs / cmdline on the ESP) must not
-# regress, so this never calls efi_fail / aborts.
+# Read a whole ESP file into a fresh EfiLoaderData region. Returns the physical
+# base and stores the byte length through size_out, or returns 0 on ANY failure
+# and leaves the 4-char code in g_code.
 #
-# Reads g_root / g_fn_open / g_fn_alloc (stashed by efi_main) to stay a
-# 2-param fn, matching this file's helper convention.
-#   EFI_FILE_PROTOCOL: Read @ +0x20, SetPosition @ +0x38, GetInfo @ +0x40.
+# It prints nothing, because only the caller knows whether the file mattered.
+# \boot\initramfs and \boot\cmdline are optional: the caller leaves the matching
+# boot_info field at 0 and the boot goes on, exactly like the GOP-absent path. A
+# kernel file is not, and its caller prints the code.
+#
+# Reads g_root / g_fn_open / g_fn_alloc / g_fn_free (stashed by efi_main) to
+# stay a 2-param fn, matching this file's helper convention.
+#   EFI_FILE_PROTOCOL: Close @ +0x10, Read @ +0x20, SetPosition @ +0x38,
+#                      GetInfo @ +0x40.
 #   EFI_FILE_INFO:     FileSize (u64) @ +0x08.
 #   AllocatePages:     AllocateAnyPages=0, EfiLoaderData=2 (pure data,
 #                      never executed → NX-safe; survives ExitBootServices
 #                      per UEFI 2.10 §2.3.2; convergent with systemd-boot /
 #                      GRUB-EFI / Limine initrd allocation).
-# Runs pre-EBS and BEFORE the Step-11/12 GetMemoryMap pair, so the blob's
-# EfiLoaderData region appears in the memory map the kernel inherits.
+# Runs pre-EBS and BEFORE the Step-11/12 GetMemoryMap pair, so a region that is
+# kept appears in the memory map the kernel inherits.
 fn load_esp_blob(path_ptr, size_out): i64 {
     store64(size_out, 0);
-
+    store64(&g_code, &code_opn);
     var rt  = load64(&g_root);
     var fno = load64(&g_fn_open);
-    var rc  = fncall5(fno, rt, &blob_file_out, path_ptr, 1, 0);
-    if (rc != 0) { return 0; }                       # absent → benign
-    var fh  = load64(&blob_file_out);
-    var fn_gi  = load64(fh + 0x40);                  # GetInfo
-    var fn_brd = load64(fh + 0x20);                  # Read
-    var fn_bsp = load64(fh + 0x38);                  # SetPosition
+    if (fncall5(fno, rt, &blob_file_out, path_ptr, 1, 0) != 0) { return 0; }
+    var fh   = load64(&blob_file_out);
+    var base = read_open_file(fh, size_out);
+    fncall1(load64(fh + 0x10), fh);                  # Close, whatever happened
+    return base;
+}
 
+fn read_open_file(fh, size_out): i64 {
+    store64(&g_code, &code_gi);
     store64(&finfo_sz, 256);
-    rc = fncall4(fn_gi, fh, &file_info_guid, &finfo_sz, &finfo);
-    if (rc != 0) { return 0; }
+    if (fncall4(load64(fh + 0x40), fh, &file_info_guid, &finfo_sz, &finfo) != 0) { return 0; }
+    # FileSize is an unchecked firmware u64. Below 1 is an empty file, or a size
+    # with the top bit set, which reads back negative. Over 1 GiB is refused too:
+    # a pathological size would wrap `(fsize + 0xFFF) / 0x1000` to a tiny page
+    # count, and the Read below would overrun it.
     var fsize = load64(&finfo + 0x08);
-    if (fsize == 0) { return 0; }                    # empty → nothing to load
-    # Sanity cap (1 GiB): FileSize is an unchecked firmware u64. Without
-    # this, a pathological size overflows `(fsize + 0xFFF) / 0x1000` → a
-    # tiny page count → AllocatePages under-allocates → the Read below
-    # overruns. A boot-stage blob is never this large; reject benignly.
+    if (fsize < 1) { return 0; }
+    store64(&g_code, &code_sz);
     if (fsize > 0x40000000) { return 0; }
 
+    store64(&g_code, &code_ap);
     var bpages = (fsize + 0xFFF) / 0x1000;
-    var fal = load64(&g_fn_alloc);
     store64(&blob_addr, 0);
-    rc = fncall4(fal, 0, 2, bpages, &blob_addr);     # AnyPages, LoaderData
-    if (rc != 0) { return 0; }
+    if (fncall4(load64(&g_fn_alloc), 0, 2, bpages, &blob_addr) != 0) { return 0; }   # AnyPages, LoaderData
     var base = load64(&blob_addr);
 
-    rc = fncall2(fn_bsp, fh, 0);                      # rewind to start
-    if (rc != 0) { return 0; }
-    store64(&blob_rdsz, fsize);
-    rc = fncall3(fn_brd, fh, &blob_rdsz, base);
-    if (rc != 0) { return 0; }
-    # EFI_FILE_PROTOCOL.Read may short-read on success (UEFI 2.10 §13.5.1:
-    # it rewrites BufferSize to bytes-actually-transferred). A partial read
-    # would hand the kernel an inflated size over a truncated buffer — fail
-    # benignly instead (the optional field stays 0). The pre-existing kernel
-    # ELF load assumes a full read too, but it's iron-proven on this FAT/ESP
-    # path; the guard makes the new optional path strictly safe.
-    if (load64(&blob_rdsz) < fsize) { return 0; }
+    store64(&g_code, &code_sp);
+    var rc = fncall2(load64(fh + 0x38), fh, 0);      # SetPosition(0)
+    if (rc == 0) {
+        store64(&g_code, &code_rd);
+        store64(&blob_rdsz, fsize);
+        rc = fncall3(load64(fh + 0x20), fh, &blob_rdsz, base);
+    }
+    if (rc == 0) {
+        # UEFI 2.10 §13.5.1: Read rewrites BufferSize to the bytes ACTUALLY
+        # transferred and still returns EFI_SUCCESS. Before v0.7.0 a truncated
+        # kernel loaded "successfully" over a buffer whose tail was undefined
+        # (audit 2026-08-29 finding F3).
+        store64(&g_code, &code_shr);
+        if (load64(&blob_rdsz) >= fsize) {
+            store64(size_out, fsize);
+            return base;
+        }
+    }
+    free_blob(base, fsize);
+    return 0;
+}
 
-    # NOTE: the file handle (blob_file_out) is intentionally not Close()d —
-    # all Boot Services handles are reclaimed at ExitBootServices a few
-    # steps later, and the pre-existing \boot\agnos handle is likewise left
-    # open. Closing here would buy nothing pre-EBS.
-    store64(size_out, fsize);
-    return base;
+# Give back a region load_esp_blob returned. A base of 0 is nothing to free.
+fn free_blob(base, size): i64 {
+    if (base == 0) { return 0; }
+    return fncall2(load64(&g_fn_free), base, (size + 0xFFF) / 0x1000);
+}
+
+# Copy len bytes. gnoboot has no stdlib, so there is no memcpy to call.
+fn copy_bytes(dst, src, len): i64 {
+    var i = 0;
+    while (i + 8 <= len) { store64(dst + i, load64(src + i)); i = i + 8; }
+    while (i < len)      { store8(dst + i, load8(src + i));   i = i + 1; }
+    return 0;
+}
+
+# Is this file a kernel gnoboot can load? `img` is the whole file in memory and
+# `ksz` its length. Returns 0, or the address of the 4-char code that says why
+# not. On success img_lo and img_pages describe the memory it needs. Changes
+# nothing else, so a file can be checked without being loaded.
+#
+# ELF-load hardening, v0.7.0, scoped by docs/audit/2026-08-29-audit.md (F1-F4).
+# The realistic trigger is not an attacker: anyone who can write \boot\agnos can
+# supply a valid kernel, which SECURITY.md accepts. It is a TRUNCATED kernel: an
+# interrupted dd, a bad USB write, a failed ISO build. Without these checks that
+# triple-faults with no console. Every offset and length is bounded by ksz.
+fn elf_check(img, ksz): i64 {
+    if (ksz < 64) { return &code_gi; }                     # too small for an ELF header
+
+    # The ELF64 identity (audit F1). A gate: everything after it trusts e_phoff
+    # and the program headers.
+    if (load8(img + 0) != 0x7F) { return &code_elf; }      # \x7F
+    if (load8(img + 1) != 0x45) { return &code_elf; }      # 'E'
+    if (load8(img + 2) != 0x4C) { return &code_elf; }      # 'L'
+    if (load8(img + 3) != 0x46) { return &code_elf; }      # 'F'
+    if (load8(img + 4) != 2)    { return &code_elf; }      # EI_CLASS = ELFCLASS64
+    if (load8(img + 5) != 1)    { return &code_elf; }      # EI_DATA  = ELFDATA2LSB
+    # A u16. Reading it with load8 would accept 0x0102 as ET_EXEC.
+    var e_type = load16(img + 16);
+    var ty_ok = 0;
+    if (e_type == 2) { ty_ok = 1; }                        # ET_EXEC — fixed kernel
+    if (e_type == 3) { ty_ok = 1; }                        # ET_DYN  — PIE kernel (KASLR)
+    if (ty_ok == 0) { return &code_elf; }
+    if (load16(img + 18) != 0x3E) { return &code_elf; }    # EM_X86_64
+
+    # Bound the program-header table. REJECT more than 16 rather than clamp:
+    # looking at the first 16 of 20 could skip a PT_LOAD and under-load the
+    # kernel, which is what F2 exists to stop.
+    var e_phoff = load64(img + 0x20);
+    var e_phnum = load16(img + 0x38);
+    if (load16(img + 0x36) != 56) { return &code_phn; }    # e_phentsize
+    if (e_phnum < 1)   { return &code_phn; }
+    if (e_phnum > 16)  { return &code_phn; }
+    if (e_phoff < 64)  { return &code_phn; }               # would overlap the ELF header
+    if (e_phoff > ksz) { return &code_phn; }
+    # A subtraction, not `e_phoff + table > ksz`: e_phoff is an unchecked u64 and
+    # the addition could wrap. e_phoff <= ksz is established, so this cannot.
+    if (e_phnum * 56 > ksz - e_phoff) { return &code_phn; }
+
+    # Every PT_LOAD is checked before anything is allocated or copied (F2, F4).
+    #
+    # k_cap = 256 MB is not arbitrary: it is the kernel's own per-proc CR3
+    # identity extent (agnos proc.cyr copies PD[0..127]), the same ceiling the
+    # KASLR window is chosen under. An image that does not fit below it cannot be
+    # booted anyway, and the cap makes the page arithmetic below wrap-free.
+    var k_cap = 0x10000000;
+    var nload = 0;
+    var lo = 0;
+    var hi = 0;
+    var i = 0;
+    while (i < e_phnum) {
+        var ph = img + e_phoff + i * 56;
+        if (load32(ph + 0) == 1) {                         # PT_LOAD
+            var s_off = load64(ph +  8);
+            var s_pa  = load64(ph + 24);
+            var s_fsz = load64(ph + 32);
+            var s_msz = load64(ph + 40);
+            if (s_pa  < 0)     { return &code_sz; }
+            if (s_pa  > k_cap) { return &code_sz; }
+            if (s_msz < 0)     { return &code_sz; }
+            if (s_msz > k_cap) { return &code_sz; }
+            if (s_fsz < 0)     { return &code_sz; }
+            # filesz > memsz is the copy-overrun case: pages are sized from
+            # memsz, then filesz bytes are copied into them.
+            if (s_fsz > s_msz) { return &code_sz; }
+            if (s_off < 0)     { return &code_sz; }
+            if (s_off > ksz)   { return &code_sz; }
+            if (s_fsz > ksz - s_off) { return &code_sz; }  # segment runs past EOF
+            if (s_msz > 0) {
+                var s_end = s_pa + s_msz;                  # both bounded by k_cap — cannot wrap
+                if (nload == 0) { lo = s_pa; hi = s_end; }
+                if (s_pa  < lo) { lo = s_pa; }
+                if (s_end > hi) { hi = s_end; }
+                nload = nload + 1;
+            }
+        }
+        i = i + 1;
+    }
+    if (nload == 0) { return &code_pt; }
+
+    # One contiguous span over every PT_LOAD, so the relative offsets between
+    # segments survive a KASLR slide unchanged.
+    var lo_pg = lo - (lo % 0x1000);
+    var span  = hi - lo_pg;
+    if (span > k_cap) { return &code_sz; }
+    store64(&img_lo, lo_pg);
+    store64(&img_pages, (span + 0xFFF) / 0x1000);          # span <= 256 MB — no wrap
+    return 0;
+}
+
+# Load the kernel file at `img` into place: allocate, copy every PT_LOAD, zero
+# every BSS gap. Returns 0 with k_base, k_pages and k_jump set, or the address of
+# a 4-char code with nothing left allocated. Runs elf_check itself, because
+# img_lo and img_pages describe whichever file was checked last.
+fn elf_place(img, ksz): i64 {
+    var bad = elf_check(img, ksz);
+    if (bad != 0) { return bad; }
+    var fn_alloc = load64(&g_fn_alloc);
+    var e_entry  = load64(img + 24);
+    var lo_pg    = load64(&img_lo);
+    var pages    = load64(&img_pages);
+
+    # MemoryType arg = 1 (EfiLoaderCode), NOT 2 (EfiLoaderData). Modern
+    # AMD UEFI firmware may NX-mark LoaderData pages under strict W^X
+    # — jumping into a LoaderData page triple-faults silently on iron
+    # while OVMF (lenient W^X for data execution) lets it run.
+    # LoaderCode signals "this is executable" and firmware leaves NX
+    # clear in the live page tables we inherit post-EBS.
+    var load_base = lo_pg;
+    var jump = e_entry;
+    store64(&g_rdrand_fail, 0);
+    if (load16(img + 16) == 3) {
+        # KASLR: the PIE kernel links at base 0, so slide the whole span
+        # to an RDRAND-chosen, 2 MB-aligned base in [32 MB, 254 MB):
+        # above the kernel's fixed 0..18 MB scratch + 16 MB PMM ceiling,
+        # and below the 256 MB per-proc-CR3 identity extent. 111 slots
+        # ~ 6.8 bits of slide. If the firmware has a base reserved,
+        # re-roll up to 16x, then fall back to the fixed 0x100000
+        # (still correct — the kernel is RIP-relative).
+        var ksl_ok = 0;
+        var ksl_try = 0;
+        while (ksl_try < 16) {
+            # Audit F7: MASK the sign bit, do not negate. `0 - x` is the
+            # identity on i64::MIN, so the old `if (r < 0) r = 0 - r;`
+            # left it negative, and cyrius `%` is C-truncated — the
+            # slide would have landed BELOW the 32 MB floor. Verified
+            # empirically against the pinned toolchain, not assumed.
+            var ksl_r = rdrand_u64() & 0x7FFFFFFFFFFFFFFF;
+            load_base = 0x2000000 + (ksl_r % 111) * 0x200000;
+            store64(&alloc_addr, load_base);
+            if (fncall4(fn_alloc, 2, 1, pages, &alloc_addr) == 0) { ksl_ok = 1; ksl_try = 16; }
+            else { ksl_try = ksl_try + 1; }
+        }
+        if (ksl_ok == 0) {
+            load_base = 0x100000;
+            store64(&alloc_addr, load_base);
+            if (fncall4(fn_alloc, 2, 1, pages, &alloc_addr) != 0) { return &code_ap; }
+        }
+        jump = load_base + (e_entry - lo_pg);              # PIE: entry slides with the base
+    } else {
+        # ET_EXEC: the image declares where it lives. AllocatePages with
+        # AllocateAddress is what enforces that the range is actually
+        # free — gnoboot delegates that check to the firmware rather
+        # than duplicating its allocator state (audit F5-adjacent; a
+        # non-free range returns non-zero and we fail clean at "AP").
+        store64(&alloc_addr, load_base);
+        if (fncall4(fn_alloc, 2, 1, pages, &alloc_addr) != 0) { return &code_ap; }
+    }
+    store64(&k_base, load_base);
+    store64(&k_pages, pages);
+    store64(&k_jump, jump);
+
+    # Every segment, not just the first (M5). A kernel with a separate RX-text /
+    # RW-data split used to be SILENTLY under-loaded.
+    var e_phoff = load64(img + 0x20);
+    var e_phnum = load16(img + 0x38);
+    var hdr_dst = 0;
+    var i = 0;
+    while (i < e_phnum) {
+        var ph = img + e_phoff + i * 56;
+        if (load32(ph + 0) == 1) {
+            var d_off = load64(ph +  8);
+            var d_fsz = load64(ph + 32);
+            var d_msz = load64(ph + 40);
+            if (d_msz > 0) {
+                var dst = load_base + (load64(ph + 24) - lo_pg);
+                copy_bytes(dst, img + d_off, d_fsz);
+                if (d_off == 0) { if (d_fsz > 3) { hdr_dst = dst; } }
+                # Zero [filesz, memsz). ELF semantics require it and
+                # AllocatePages does NOT guarantee zeroed memory (UEFI
+                # 2.x §7.2). QEMU OVMF tends to hand back zeroes, which
+                # masked this through Step 7; real firmware leaves POST
+                # scratch there and kernel .bss globals read garbage.
+                var bss_i = dst + d_fsz;
+                var bss_e = dst + d_msz;
+                while (bss_i < bss_e) {
+                    store8(bss_i, 0);
+                    bss_i = bss_i + 1;
+                }
+            }
+        }
+        i = i + 1;
+    }
+
+    # Post-load re-verify (M7's defensive re-check). Only meaningful if some
+    # PT_LOAD covers file offset 0, so that the ELF header is part of the image.
+    if (hdr_dst != 0) {
+        if ((load32(hdr_dst) & 0xFFFFFFFF) != 0x464C457F) { elf_unplace(); return &code_vfy; }
+    }
+    return 0;
+}
+
+# Give back the memory elf_place allocated.
+fn elf_unplace(): i64 {
+    return fncall2(load64(&g_fn_free), load64(&k_base), load64(&k_pages));
+}
+
+# === Choosing a kernel ====================================================
+#
+# docs/standards/handoff-protocol.md § 9 is the contract and docs/adr/0002 the
+# reasons. A new kernel, \boot\agnos.new, is started at most once. The record
+# that it was started is its name: gnoboot renames it to \boot\agnos.try first,
+# and never starts a file with that name.
+#
+# ⚠ THE ORDER MATTERS. Everything gnoboot needs from the ESP is in memory before
+# record_trial() writes to it. After a write error EDK2's FAT driver keeps the
+# dirty cache page, and every later Open, GetInfo and Read on the volume fails,
+# so a kernel that had not been read yet could no longer be read.
+
+# Read a kernel file and check it. Returns its base, or 0 with g_code set.
+fn load_kernel_file(path_ptr, size_out): i64 {
+    var img = load_esp_blob(path_ptr, size_out);
+    if (img == 0) { return 0; }
+    var bad = elf_check(img, load64(size_out));
+    if (bad == 0) { return img; }
+    store64(&g_code, bad);
+    free_blob(img, load64(size_out));
+    return 0;
+}
+
+# Is there a file with this name? 1 yes, 0 no, -1 the firmware could not say.
+fn esp_has(path_ptr): i64 {
+    var rc = fncall5(load64(&g_fn_open), load64(&g_root), &blob_file_out, path_ptr, 1, 0);
+    if (rc == 0) {
+        var fh = load64(&blob_file_out);
+        fncall1(load64(fh + 0x10), fh);              # Close
+        return 1;
+    }
+    if ((rc & 0xFF) == 14) { return 0; }             # EFI_NOT_FOUND
+    return 0 - 1;
+}
+
+# Rename the open file to agnos.try and flush it to the device. Returns 1 only if
+# the firmware reports success for every step.
+#   EFI_FILE_PROTOCOL: GetInfo @ +0x40, SetInfo @ +0x48, Flush @ +0x50.
+#   EFI_FILE_INFO:     Size @ 0, three EFI_TIMEs @ 0x18-0x47, FileName @ 0x50.
+fn rename_to_try(fh): i64 {
+    store64(&finfo_sz, 256);
+    if (fncall4(load64(fh + 0x40), fh, &file_info_guid, &finfo_sz, &finfo) != 0) { return 0; }
+    # A zero time means "leave it alone". Passing GetInfo's times back instead
+    # would fail with EFI_INVALID_PARAMETER for a file agnos wrote: it leaves the
+    # date zero, GetInfo reports that as month 0, and EDK2 rejects month 0.
+    var i = 0x18;
+    while (i < 0x48) { store64(&finfo + i, 0); i = i + 8; }
+    copy_bytes(&finfo + 0x50, &path_try + 12, 20);   # "agnos.try\0", past "\boot\"
+    store64(&finfo, 0x50 + 20);
+    if (fncall4(load64(fh + 0x48), fh, &file_info_guid, 0x50 + 20, &finfo) != 0) { return 0; }
+    if (fncall1(load64(fh + 0x50), fh) != 0) { return 0; }
+    return 1;
+}
+
+# Record that \boot\agnos.new is about to be started. This is gnoboot's only
+# write to the ESP. Returns 1 only if the record is there to see: a firmware that
+# reported success and renamed nothing would otherwise give the kernel another
+# trial on every boot.
+fn record_trial(): i64 {
+    if (fncall5(load64(&g_fn_open), load64(&g_root), &blob_file_out, &path_new, 3, 0) != 0) { return 0; }   # READ | WRITE
+    var fh = load64(&blob_file_out);
+    var ok = rename_to_try(fh);
+    fncall1(load64(fh + 0x10), fh);                  # Close
+    if (ok == 0) { return 0; }
+    if (esp_has(&path_try) != 1) { return 0; }
+    if (esp_has(&path_new) != 0) { return 0; }
+    return 1;
+}
+
+# Load \boot\agnos.new into place and record the trial, in that order, so a
+# kernel gnoboot cannot load never uses its trial up. Returns 1 if it is loaded
+# and recorded, 0 with nothing left allocated if not.
+fn start_trial(st): i64 {
+    var img = load_kernel_file(&path_new, &cand_sz);
+    var bad = load64(&g_code);
+    if (img != 0) {
+        bad = elf_place(img, load64(&cand_sz));
+        free_blob(img, load64(&cand_sz));
+    }
+    if (bad != 0) {
+        note_fail(st, bad);
+        note(st, "the new kernel, \\boot\\agnos.new, cannot be loaded");
+        return 0;
+    }
+    note(st, "recording the trial of the new kernel, \\boot\\agnos.new");
+    if (record_trial() == 1) { return 1; }
+    elf_unplace();
+    note(st, "the trial could not be recorded, so the new kernel is not started");
+    return 0;
+}
+
+# Choose a kernel and load it into place. Returns the boot_info flag bits that
+# say what was chosen (0x08 kernel_trial, 0x10 kernel_fallback), or -1 if there
+# is nothing to start.
+fn load_chosen_kernel(st): i64 {
+    var bits = 0;
+
+    # The kernel to go back to. First, because it must be in memory before
+    # anything is written.
+    var img = load_kernel_file(&path, &kfile_sz);
+    if (img == 0) {
+        bits = 0x10;
+        note_fail(st, load64(&g_code));
+        note(st, "\\boot\\agnos is missing or cannot be loaded");
+        img = load_kernel_file(&path_old, &kfile_sz);
+    }
+
+    var tried = esp_has(&path_try);
+    if (tried == 1) {
+        note(st, "\\boot\\agnos.try was started once and did not confirm that it came up");
+    } else {
+        if (esp_has(&path_new) != 0) {
+            if (tried < 0) {
+                note(st, "the ESP cannot be read reliably, so the new kernel is not started");
+            } else {
+                if (start_trial(st) == 1) {
+                    free_blob(img, load64(&kfile_sz));
+                    note(st, "loading \\boot\\agnos.try, the new kernel, for its one trial");
+                    return bits | 0x08;
+                }
+            }
+        }
+    }
+
+    if (img == 0) { note(st, "there is no kernel to load"); return 0 - 1; }
+    var bad = elf_place(img, load64(&kfile_sz));
+    if (bad != 0) { efi_fail(st, bad); return 0 - 1; }
+    free_blob(img, load64(&kfile_sz));
+    if (bits == 0) { note(st, "loading \\boot\\agnos"); }
+    else           { note(st, "loading \\boot\\agnos.old, the kernel before it"); }
+    return bits;
 }
 
 # Compare two 16-byte EFI_GUIDs (two u64 lanes). Returns 1 if equal, else
@@ -559,284 +988,51 @@ fn efi_main(handle, st): i64 {
     var root    = load64(&root_out);
     var fn_open = load64(root + 0x08);
 
-    rc = fncall5(fn_open, root, &file_out, &path, 1, 0);
-    if (rc != 0) { efi_fail(st, &code_opn); return 0; }
-    var file      = load64(&file_out);
-    var fn_read   = load64(file + 0x20);
-    var fn_setpos = load64(file + 0x38);
+    store64(&g_root,     root);
+    store64(&g_fn_open,  fn_open);
+    store64(&g_fn_alloc, fn_alloc);
+    store64(&g_fn_free,  load64(bs + 0x30));
 
-    # ================================================================
-    # Steps 5-10: load the kernel.  REWRITTEN AT v0.7.0 — "ELF-load
-    # hardening", scoped by docs/audit/2026-08-29-audit.md (F1-F4).
-    #
-    # What this block used to do: check ONE byte of ELF magic, read ONE
-    # program header, trust every u64 in it, and Read without checking
-    # how many bytes actually arrived.  The published threat model in
-    # SECURITY.md claimed "oversized program-header counts, malformed
-    # PT_LOAD entries — bounds-checked at parse time"; none of that was
-    # true.  It is now.
-    #
-    # The realistic trigger is not an attacker — anyone who can write
-    # \boot\agnos can just supply a valid kernel, which SECURITY.md
-    # accepts.  It is a TRUNCATED kernel: an interrupted dd, a bad USB
-    # write, a failed ISO build.  Before v0.7.0 that booted into
-    # whatever AllocatePages happened to return (UEFI 2.x §7.2:
-    # "undefined") and triple-faulted with no console.  Now it prints a
-    # 4-char code before EBS, which is the whole point of the design.
-    #
-    # The model for all of it is load_esp_blob(), which has done
-    # GetInfo-sizing and short-read checking since v0.5.0.  The
-    # *optional* initramfs path was strictly safer than the *mandatory*
-    # kernel path for two releases.
-    # ================================================================
-
-    # --- 5: Size the file (audit F4) --------------------------------
-    # Every offset and length parsed below is bounds-checked against
-    # this.  finfo / finfo_sz are load_esp_blob's scratch globals;
-    # sharing them is safe because that helper does not run until step
-    # 10d and nothing between here and there reads them.  KEEP THAT
-    # ORDERING if this block ever moves.
-    var fn_getinfo = load64(file + 0x40);
-    store64(&finfo_sz, 256);
-    rc = fncall4(fn_getinfo, file, &file_info_guid, &finfo_sz, &finfo);
-    if (rc != 0) { efi_fail(st, &code_gi); return 0; }
-    var ksz = load64(&finfo + 0x08);
-    # `< 64` is the whole check: it rejects both a file too small to hold an
-    # ELF header AND a firmware-reported size with the high bit set (which
-    # reads back negative as i64), so every later `ksz - x` is safe.
-    if (ksz < 64) { efi_fail(st, &code_gi); return 0; }
-    store64(&kfile_sz, ksz);
-
-    # --- 6: Read + gate on the ELF64 identity (audit F1) ------------
-    # This is a GATE, not a sanity check.  Everything after it trusts
-    # e_phoff to drive SetPosition and the program headers to drive
-    # AllocatePages and Read.  The post-load magic re-check at step 10a
-    # is a backstop that fires only AFTER the allocation and the copy —
-    # it cannot protect the allocation itself.
-    store64(&read_sz, 64);
-    rc = fncall3(fn_read, file, &read_sz, &elf_hdr);
-    if (rc != 0) { efi_fail(st, &code_rd); return 0; }
-    if (load64(&read_sz) < 64) { efi_fail(st, &code_shr); return 0; }
-
-    if (load8(&elf_hdr + 0) != 0x7F) { efi_fail(st, &code_elf); return 0; }   # \x7F
-    if (load8(&elf_hdr + 1) != 0x45) { efi_fail(st, &code_elf); return 0; }   # 'E'
-    if (load8(&elf_hdr + 2) != 0x4C) { efi_fail(st, &code_elf); return 0; }   # 'L'
-    if (load8(&elf_hdr + 3) != 0x46) { efi_fail(st, &code_elf); return 0; }   # 'F'
-    if (load8(&elf_hdr + 4) != 2)    { efi_fail(st, &code_elf); return 0; }   # EI_CLASS = ELFCLASS64
-    if (load8(&elf_hdr + 5) != 1)    { efi_fail(st, &code_elf); return 0; }   # EI_DATA  = ELFDATA2LSB
-
-    # e_type is a u16 at +16.  The pre-v0.7.0 code read it with load8,
-    # which happened to work little-endian for values < 256 but would
-    # have accepted e.g. 0x0102 as ET_EXEC.  Read the full halfword.
-    var e_type = load16(&elf_hdr + 16);
-    var ty_ok = 0;
-    if (e_type == 2) { ty_ok = 1; }                        # ET_EXEC — fixed kernel
-    if (e_type == 3) { ty_ok = 1; }                        # ET_DYN  — PIE kernel (KASLR)
-    if (ty_ok == 0) { efi_fail(st, &code_elf); return 0; }
-    if (load16(&elf_hdr + 18) != 0x3E) { efi_fail(st, &code_elf); return 0; }  # EM_X86_64
-
-    var e_entry     = load64(&elf_hdr + 24);
-    var e_phoff     = load64(&elf_hdr + 0x20);
-    var e_phentsize = load16(&elf_hdr + 0x36);
-    var e_phnum     = load16(&elf_hdr + 0x38);
-
-    # --- 7: Bound the program-header table, then read it whole ------
-    # PH_MAX = 16.  phdrs[112] is 896 bytes = 16 x 56 exactly, so this
-    # cap is what makes the buffer un-overrunnable.  REJECT rather than
-    # clamp: silently looking at the first 16 of 20 headers could skip
-    # a PT_LOAD and under-load the kernel, which is the failure mode
-    # F2 exists to kill.
-    if (e_phentsize != 56) { efi_fail(st, &code_phn); return 0; }
-    if (e_phnum < 1)       { efi_fail(st, &code_phn); return 0; }
-    if (e_phnum > 16)      { efi_fail(st, &code_phn); return 0; }
-    if (e_phoff < 64)      { efi_fail(st, &code_phn); return 0; }  # would overlap the ELF header
-    if (e_phoff > ksz)     { efi_fail(st, &code_phn); return 0; }
-    var ph_bytes = e_phnum * 56;
-    # Written as a subtraction, not `e_phoff + ph_bytes > ksz`: e_phoff
-    # is an unchecked u64 and the addition could wrap.  e_phoff <= ksz
-    # is already established, so ksz - e_phoff cannot go negative.
-    if (ph_bytes > ksz - e_phoff) { efi_fail(st, &code_phn); return 0; }
-
-    rc = fncall2(fn_setpos, file, e_phoff);
-    if (rc != 0) { efi_fail(st, &code_sp); return 0; }
-    store64(&read_sz, ph_bytes);
-    rc = fncall3(fn_read, file, &read_sz, &phdrs);
-    if (rc != 0) { efi_fail(st, &code_rd); return 0; }
-    if (load64(&read_sz) < ph_bytes) { efi_fail(st, &code_shr); return 0; }
-
-    # --- 8: Validate every PT_LOAD and measure the image (F2 + F4) --
-    # Pass 1 of 2.  Nothing is allocated or copied until every segment
-    # has passed, so a malformed header rejects before any firmware
-    # state changes.
-    #
-    # k_cap = 256 MB is not arbitrary: it is the kernel's own per-proc
-    # CR3 identity extent (agnos proc.cyr copies PD[0..127]), the same
-    # ceiling the KASLR window is chosen under.  A kernel image that
-    # does not fit below it cannot be booted by this loader anyway, so
-    # rejecting here is honest rather than merely defensive — and it is
-    # what makes the page arithmetic below provably wrap-free.
-    var k_cap = 0x10000000;
-    var nload = 0;
-    var lo = 0;
-    var hi = 0;
-    var i = 0;
-    while (i < e_phnum) {
-        var ph = &phdrs + i * 56;
-        if (load32(ph + 0) == 1) {                         # PT_LOAD
-            var s_off = load64(ph +  8);
-            var s_pa  = load64(ph + 24);
-            var s_fsz = load64(ph + 32);
-            var s_msz = load64(ph + 40);
-            # Every one of these was unchecked before v0.7.0.
-            if (s_pa  < 0)     { efi_fail(st, &code_sz); return 0; }
-            if (s_pa  > k_cap) { efi_fail(st, &code_sz); return 0; }
-            if (s_msz < 0)     { efi_fail(st, &code_sz); return 0; }
-            if (s_msz > k_cap) { efi_fail(st, &code_sz); return 0; }
-            if (s_fsz < 0)     { efi_fail(st, &code_sz); return 0; }
-            # filesz > memsz is the copy-overrun case: pages are sized
-            # from memsz, then filesz bytes get Read into them.
-            if (s_fsz > s_msz) { efi_fail(st, &code_sz); return 0; }
-            if (s_off < 0)     { efi_fail(st, &code_sz); return 0; }
-            if (s_off > ksz)   { efi_fail(st, &code_sz); return 0; }
-            if (s_fsz > ksz - s_off) { efi_fail(st, &code_sz); return 0; }   # segment runs past EOF
-            if (s_msz > 0) {
-                var s_end = s_pa + s_msz;                  # both bounded by k_cap — cannot wrap
-                if (nload == 0) { lo = s_pa; hi = s_end; }
-                if (s_pa  < lo) { lo = s_pa; }
-                if (s_end > hi) { hi = s_end; }
-                nload = nload + 1;
-            }
-        }
-        i = i + 1;
+    # --- 5: The optional ESP files (v0.5.0) ---
+    # Both are optional and benign on failure, like the GOP below: a missing file
+    # leaves the field 0 and the boot goes on. They come before the kernel,
+    # because load_chosen_kernel may write to the ESP and nothing can be counted
+    # on to be readable after that.
+    # 5a: initramfs (P1 — ISO live-.iso gate). \boot\initramfs (format-
+    #      neutral) → EfiLoaderData region; fill initramfs_phys (0x10) +
+    #      size (0x18).
+    #      gnoboot deliberately leads its consumer: the kernel reader
+    #      (agnos core/initrd.cyr) currently mounts a synthetic INDR image
+    #      from a fixed 0x6000 and does not yet read these fields — wiring
+    #      that (and the cpio.gz-vs-INDR format contract) is a separate
+    #      agnos-side follow-on. gnoboot's job here is faithful load+report.
+    var ird = load_esp_blob(&path_initramfs, &initramfs_size_v);
+    if (ird != 0) {
+        store64(&boot_info + 0x10, ird);
+        store64(&boot_info + 0x18, load64(&initramfs_size_v));
     }
-    if (nload == 0) { efi_fail(st, &code_pt); return 0; }
 
-    # One contiguous allocation spanning every PT_LOAD, so the relative
-    # offsets between segments survive a KASLR slide unchanged.
-    var lo_pg = lo - (lo % 0x1000);
-    var span  = hi - lo_pg;
-    if (span > k_cap) { efi_fail(st, &code_sz); return 0; }
-    var pages = (span + 0xFFF) / 0x1000;                   # span <= 256 MB — no wrap
-
-    # --- 9: Allocate ------------------------------------------------
-    # MemoryType arg = 1 (EfiLoaderCode), NOT 2 (EfiLoaderData). Modern
-    # AMD UEFI firmware may NX-mark LoaderData pages under strict W^X
-    # — jumping into a LoaderData page triple-faults silently on iron
-    # while OVMF (lenient W^X for data execution) lets it run.
-    # LoaderCode signals "this is executable" and firmware leaves NX
-    # clear in the live page tables we inherit post-EBS.
-    var load_base = lo_pg;
-    var kernel_jump_target = e_entry;
-    if (e_type == 3) {
-        # KASLR: the PIE kernel links at base 0, so slide the whole span
-        # to an RDRAND-chosen, 2 MB-aligned base in [32 MB, 254 MB):
-        # above the kernel's fixed 0..18 MB scratch + 16 MB PMM ceiling,
-        # and below the 256 MB per-proc-CR3 identity extent. 111 slots
-        # ~ 6.8 bits of slide. If the firmware has a base reserved,
-        # re-roll up to 16x, then fall back to the fixed 0x100000
-        # (still correct — the kernel is RIP-relative).
-        var ksl_ok = 0;
-        var ksl_try = 0;
-        while (ksl_try < 16) {
-            # Audit F7: MASK the sign bit, do not negate. `0 - x` is the
-            # identity on i64::MIN, so the old `if (r < 0) r = 0 - r;`
-            # left it negative, and cyrius `%` is C-truncated — the
-            # slide would have landed BELOW the 32 MB floor. Verified
-            # empirically against the pinned toolchain, not assumed.
-            var ksl_r = rdrand_u64() & 0x7FFFFFFFFFFFFFFF;
-            load_base = 0x2000000 + (ksl_r % 111) * 0x200000;
-            store64(&alloc_addr, load_base);
-            if (fncall4(fn_alloc, 2, 1, pages, &alloc_addr) == 0) { ksl_ok = 1; ksl_try = 16; }
-            else { ksl_try = ksl_try + 1; }
-        }
-        if (ksl_ok == 0) {
-            load_base = 0x100000;
-            store64(&alloc_addr, load_base);
-            if (fncall4(fn_alloc, 2, 1, pages, &alloc_addr) != 0) { efi_fail(st, &code_ap); return 0; }
-        }
-        kernel_jump_target = load_base + (e_entry - lo_pg);  # PIE: entry slides with the base
-    } else {
-        # ET_EXEC: the image declares where it lives. AllocatePages with
-        # AllocateAddress is what enforces that the range is actually
-        # free — gnoboot delegates that check to the firmware rather
-        # than duplicating its allocator state (audit F5-adjacent; a
-        # non-free range returns non-zero and we fail clean at "AP").
-        store64(&alloc_addr, load_base);
-        rc = fncall4(fn_alloc, 2, 1, pages, &alloc_addr);
-        if (rc != 0) { efi_fail(st, &code_ap); return 0; }
+    # 5b: kernel cmdline. \boot\cmdline (NUL-terminated UTF-8) →
+    #      EfiLoaderData page; fill cmdline_phys (0x20). No kernel consumer
+    #      yet — forward-compat field; loaded faithfully, NUL-termination
+    #      is the build's responsibility (roadmap convention).
+    var cmd = load_esp_blob(&path_cmdline, &cmdline_size_v);
+    if (cmd != 0) {
+        store64(&boot_info + 0x20, cmd);
     }
+
+    # --- 6-10: Choose a kernel and load it into place ---
+    var kbits = load_chosen_kernel(st);
+    if (kbits < 0) { return 0; }
+    store32(&boot_info + 0x0C, load32(&boot_info + 0x0C) | kbits);      # flags.kernel_trial, kernel_fallback
 
     # Expose the chosen base at boot_info+0x70 (the kernel reports it as
     # the `KASLR: kernel_base` slide probe), and — new at v0.7.0 — say
     # out loud when it is NOT randomized. RDRAND failing used to leave a
     # fixed 32 MB base that looked exactly like a successful slide.
-    store64(&boot_info + 0x70, load_base);
+    store64(&boot_info + 0x70, load64(&k_base));
     if (load64(&g_rdrand_fail) != 0) {
         store32(&boot_info + 0x0C, load32(&boot_info + 0x0C) | 0x04);   # flags.kaslr_no_entropy
-    }
-
-    # --- 10: Copy each PT_LOAD into place, zero each BSS gap --------
-    # Pass 2 of 2. Every segment, not just the first — that is the M5
-    # work, and it is a correctness fix rather than a feature: a kernel
-    # linked with a separate RX-text / RW-data split used to be
-    # SILENTLY under-loaded (only phdr[0] was ever read), and a kernel
-    # whose first program header was PT_PHDR failed outright at "PT".
-    var hdr_dst = 0;
-    var hdr_seen = 0;
-    i = 0;
-    while (i < e_phnum) {
-        var ph2 = &phdrs + i * 56;
-        if (load32(ph2 + 0) == 1) {
-            var d_msz = load64(ph2 + 40);
-            if (d_msz > 0) {
-                var d_off = load64(ph2 +  8);
-                var d_pa  = load64(ph2 + 24);
-                var d_fsz = load64(ph2 + 32);
-                var dst   = load_base + (d_pa - lo_pg);
-                if (d_fsz > 0) {
-                    rc = fncall2(fn_setpos, file, d_off);
-                    if (rc != 0) { efi_fail(st, &code_sp); return 0; }
-                    store64(&read_sz, d_fsz);
-                    rc = fncall3(fn_read, file, &read_sz, dst);
-                    if (rc != 0) { efi_fail(st, &code_ld); return 0; }
-                    # Audit F3. UEFI 2.10 §13.5.1: Read rewrites
-                    # BufferSize to bytes ACTUALLY transferred and still
-                    # returns EFI_SUCCESS. Without this a truncated
-                    # kernel loaded "successfully" and the unread tail
-                    # kept whatever AllocatePages returned — undefined
-                    # per UEFI 2.x §7.2 — and gnoboot jumped into it.
-                    if (load64(&read_sz) < d_fsz) { efi_fail(st, &code_shr); return 0; }
-                    if (d_off == 0) { if (d_fsz > 3) { hdr_dst = dst; hdr_seen = 1; } }
-                }
-                # Zero [filesz, memsz). ELF semantics require it and
-                # AllocatePages does NOT guarantee zeroed memory (UEFI
-                # 2.x §7.2). QEMU OVMF tends to hand back zeroes, which
-                # masked this through Step 7; real firmware leaves POST
-                # scratch there and kernel .bss globals read garbage.
-                # Byte loop: microseconds at ~64 KB, and gnoboot keeps
-                # zero stdlib deps so there is no memset to call.
-                var bss_i = dst + d_fsz;
-                var bss_e = dst + d_msz;
-                while (bss_i < bss_e) {
-                    store8(bss_i, 0);
-                    bss_i = bss_i + 1;
-                }
-            }
-        }
-        i = i + 1;
-    }
-
-    # --- 10a: Post-load re-verify (M7's defensive re-check) ---------
-    # Only meaningful if some PT_LOAD actually covers file offset 0, so
-    # that the ELF header is part of the loaded image. Conditional
-    # rather than assumed: the pre-v0.7.0 code checked unconditionally
-    # at p_paddr, which is only the header's address when the single
-    # segment happens to start at file offset 0.
-    if (hdr_seen == 1) {
-        if (load8(hdr_dst + 0) != 0x7F) { efi_fail(st, &code_vfy); return 0; }
-        if (load8(hdr_dst + 1) != 0x45) { efi_fail(st, &code_vfy); return 0; }
-        if (load8(hdr_dst + 2) != 0x4C) { efi_fail(st, &code_vfy); return 0; }
-        if (load8(hdr_dst + 3) != 0x46) { efi_fail(st, &code_vfy); return 0; }
     }
 
     # --- 10c: Locate GOP and capture framebuffer mode into boot_info ---
@@ -979,41 +1175,7 @@ fn efi_main(handle, st): i64 {
         store32(&boot_info + 0x0C, load32(&boot_info + 0x0C) | 0x02);   # flags.fb_present = 1
     }
 
-    # --- 10d-f: Optional boot_info feature-fills (v0.5.0) --------------
-    # All OPTIONAL + benign-on-failure (GOP-style): a missing ESP file or
-    # absent ACPI table leaves the field 0 and the boot proceeds. They run
-    # pre-EBS (file I/O + AllocatePages are Boot Services) and BEFORE the
-    # Step-11/12 GetMemoryMap pair, so blob allocations land in the memory
-    # map the kernel inherits. Stash root / Open / AllocatePages for the
-    # 2-param load_esp_blob helper.
-    store64(&g_root,     root);
-    store64(&g_fn_open,  fn_open);
-    store64(&g_fn_alloc, fn_alloc);
-
-    # 10d: initramfs (P1 — ISO live-.iso gate). \boot\initramfs (format-
-    #      neutral) → EfiLoaderData region; fill initramfs_phys (0x10) +
-    #      size (0x18).
-    #      gnoboot deliberately leads its consumer: the kernel reader
-    #      (agnos core/initrd.cyr) currently mounts a synthetic INDR image
-    #      from a fixed 0x6000 and does not yet read these fields — wiring
-    #      that (and the cpio.gz-vs-INDR format contract) is a separate
-    #      agnos-side follow-on. gnoboot's job here is faithful load+report.
-    var ird = load_esp_blob(&path_initramfs, &initramfs_size_v);
-    if (ird != 0) {
-        store64(&boot_info + 0x10, ird);
-        store64(&boot_info + 0x18, load64(&initramfs_size_v));
-    }
-
-    # 10e: kernel cmdline. \boot\cmdline (NUL-terminated UTF-8) →
-    #      EfiLoaderData page; fill cmdline_phys (0x20). No kernel consumer
-    #      yet — forward-compat field; loaded faithfully, NUL-termination
-    #      is the build's responsibility (roadmap convention).
-    var cmd = load_esp_blob(&path_cmdline, &cmdline_size_v);
-    if (cmd != 0) {
-        store64(&boot_info + 0x20, cmd);
-    }
-
-    # 10f: ACPI RSDP from the EFI Configuration Table (pure SystemTable
+    # --- 10d: ACPI RSDP from the EFI Configuration Table (pure SystemTable
     #      reads — no Boot Service, so map-key-safe). ST->NumberOfTableEntries
     #      @ st+0x68, ST->ConfigurationTable @ st+0x70; each entry is
     #      {EFI_GUID[16], VendorTable[8]} = 24 B. Prefer the ACPI 2.0 GUID,
@@ -1073,47 +1235,62 @@ fn efi_main(handle, st): i64 {
     # ClearScreen first so the banner lands on a fresh framebuffer
     # instead of trailing firmware/OVMF preamble. Cursor homes to (0,0).
     efi_clear(st);
+    efi_print(st, &notes);
     efi_print(st, &msg_pre);
+    # More than the one "loading" line means this is not an ordinary boot. The
+    # kernel takes the screen over within milliseconds, so wait for a reader.
+    if (load64(&notes_n) > 1) { fncall1(load64(bs + 0xF8), 2000000); }     # Stall, microseconds
 
     # --- Fill sovereign boot-info dynamic fields ---
     store64(&boot_info + 0x40, st);                    # efi_st_phys
     store64(&boot_info + 0x28, load64(&mm_phys));      # memmap_phys
 
-    # --- 12: Refresh GetMemoryMap RIGHT BEFORE ExitBootServices. Any
-    #         firmware service called between GetMemoryMap and EBS may
-    #         invalidate the key (allocator state changed). efi_print
-    #         above almost certainly did. The fresh call returns a valid
-    #         mm_key for the EBS that follows. No firmware service may
-    #         be called between this point and the EBS call below. ---
-    store64(&mm_size, load64(&mm_cap));
-    rc = fncall5(fn_mmap, &mm_size, load64(&mm_phys), &mm_key, &mm_dsz, &mm_dver);
-    if (rc != 0) { efi_fail(st, &code_mm); return 0; }
+    # --- 12-13: GetMemoryMap, then ExitBootServices — POINT OF NO RETURN ---
+    # The map must be fresh: the efi_print above almost certainly changed the
+    # allocator's state, and ExitBootServices takes the key of the current map or
+    # refuses. No firmware service may be called between the two.
+    #
+    # v0.10.0: ask again when it refuses. The firmware can change the map itself
+    # between the two calls, from a timer or from a handler that ExitBootServices
+    # runs first, and UEFI 2.10 §7.4.6 then says to call both again. Before this,
+    # gnoboot gave up at "EBS " and the machine did not boot. It was measured under
+    # OVMF from an NVMe disk: the same boot refused about half the time, with the
+    # key moved by 2, and the second try always worked. Linux retries the same way.
+    #
+    # ⚠ After the first refusal only memory services may be called, so nothing
+    # here prints until it has given up. The bound is for a firmware that never
+    # agrees.
+    var ebs_try = 0;
+    rc = 1;
+    while (ebs_try < 8) {
+        store64(&mm_size, load64(&mm_cap));
+        rc = fncall5(fn_mmap, &mm_size, load64(&mm_phys), &mm_key, &mm_dsz, &mm_dver);
+        if (rc != 0) { efi_fail(st, &code_mm); return 0; }
+        var sz  = load64(&mm_size);
+        var dsz = load64(&mm_dsz);
+        # v0.7.0 (audit F9): DescriptorSize is firmware-supplied and divides
+        # sz on the next line. Zero would fault here. Re-checked because this is
+        # a new call: the 40 is sizeof(EFI_MEMORY_DESCRIPTOR).
+        if (dsz < 40) { efi_fail(st, &code_mm); return 0; }
+        store32(&boot_info + 0x30, sz / dsz);          # memmap_count
+        store32(&boot_info + 0x34, dsz);               # memmap_entsize
 
-    var sz  = load64(&mm_size);
-    var dsz = load64(&mm_dsz);
-    # v0.7.0 (audit F9): DescriptorSize is firmware-supplied and divides
-    # sz on the next line. Zero would fault here — pre-EBS, so failing
-    # loud at "MM" is both possible and correct. Re-checked because this is
-    # a new call: the 40 is sizeof(EFI_MEMORY_DESCRIPTOR).
-    if (dsz < 40) { efi_fail(st, &code_mm); return 0; }
-    store32(&boot_info + 0x30, sz / dsz);              # memmap_count
-    store32(&boot_info + 0x34, dsz);                   # memmap_entsize
+        # Reads only: the map key is still valid after this. A failure abandons EBS.
+        if (boot_info_sane() == 0) { efi_fail(st, &code_bi); return 0; }
 
-    # Reads only: the map key is still valid after this. A failure abandons EBS.
-    if (boot_info_sane() == 0) { efi_fail(st, &code_bi); return 0; }
-
-    # --- 13: ExitBootServices — POINT OF NO RETURN ---
-    var key = load64(&mm_key);
-    rc = fncall2(fn_ebs, handle, key);
+        rc = fncall2(fn_ebs, handle, load64(&mm_key));
+        if (rc == 0) { ebs_try = 8; }
+        else { ebs_try = ebs_try + 1; }
+    }
     if (rc != 0) {
-        # Map key invalidated between GetMemoryMap and here. We can still
-        # try to print (firmware boot services likely partially alive) but
-        # don't trust further calls.
+        # Boot services may be partly shut down by now, so this line may not
+        # reach the screen.
         efi_fail(st, &code_ebs);
         return 0;
     }
 
-    # --- Jump to kernel entry at 0x1000A8 with RDI = &boot_info ---
+    # --- Jump to the kernel's entry point with RDI = &boot_info ---
+    var kernel_jump_target = load64(&k_jump);
     # Cyrius's `var p = &boot_info` emits `movabs rax, &boot_info` —
     # leaves &boot_info in RAX for the asm below.
     var p = &boot_info;
@@ -1121,7 +1298,7 @@ fn efi_main(handle, st): i64 {
         # mov rdi, rax     ; rdi = &boot_info (sovereign-struct ptr) — set FIRST, persists in rdi
         0x48; 0x89; 0xC7;
     }
-    # rax = kernel_jump_target (load_base + e_entry for PIE; absolute e_entry for ET_EXEC). It is a
+    # rax = the entry point (load_base + e_entry for PIE; absolute e_entry for ET_EXEC). It is a
     # stack local, so this load is `mov rax, [rbp-N]` — touches rax only, leaving rdi (= &boot_info)
     # intact. (Verified by objdump of the emitted .text; see KASLR bite 2a.)
     var jt = kernel_jump_target;

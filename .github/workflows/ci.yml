@@ -61,7 +61,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ovmf parted mtools qemu-system-x86
+            ovmf parted mtools qemu-system-x86 dosfstools
 
       - name: Fetch agnos kernel (pinned in tests/AGNOS_VERSION)
         # The boot gates need a real ELF64: the 4-byte stub fails before
@@ -102,6 +102,13 @@ jobs:
         # source that corrupt boot_info and outgrow the old 16 KB map
         # buffer. QEMU always runs to the deadline: about 100 seconds.
         run: sh tests/pre_ebs.sh
+
+      - name: Trial-boot gate (handoff-protocol.md section 9)
+        # Every combination of the four kernel files, every state a power cut
+        # can leave, and every way the ESP can refuse the rename. Asserts which
+        # kernel started, and that a new one is never started twice. Runs one
+        # QEMU per core and stops each as soon as it has its answer.
+        run: python3 tests/trial_boot.py
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
