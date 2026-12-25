@@ -31,8 +31,8 @@ Every change follows the same loop:
    all match before the user tags a release
 
 Skipping the gates is not acceptable. The structural gate runs in
-~1 second; the OVMF gate in ~5 seconds (or 15 with a real kernel
-under load). There's no excuse for "I'll test later."
+~1 second; the OVMF gate in ~20 seconds, because QEMU always runs to
+its deadline. There's no excuse for "I'll test later."
 
 ## What earns an ADR
 

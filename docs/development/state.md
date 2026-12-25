@@ -3,15 +3,27 @@
 > Refreshed every release. CLAUDE.md is preferences/process/procedures
 > (durable); this file is **state** (volatile).
 >
-> **Last refresh**: 2026-12-11 (**v0.10.0 cut** — a new kernel is tried once and the old one comes back, three new `flags` bits, `tests/trial_boot.py` in CI. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.9.0 cut** — pre-EBS hardening: audit F8 closed by two-call memory-map sizing, `RAM` and `BI` hooks, CPUID check before `rdrand`, `tests/pre_ebs.sh` in CI. `memmap_phys` moved to its own allocation, and the image dropped to 22,016 bytes. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.3 cut** — ET_DYN / KASLR runtime coverage: `tests/kaslr.sh` and `tests/build_pie_agnos.sh`, a release-cut gate. One image byte moved. Found gnoboot runs `rdrand` without a CPUID check. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.2 cut** — real boot gates in CI: OVMF `_4M` paths, a pinned agnos kernel, SKIP exits 77, and a banner-vs-`VERSION` check. One image byte moved. All local gates green plus a runner simulation; awaiting user tag and the first real CI run, not iron-tested). Prior: 2026-11-01 (**v0.8.1 cut** — pin `6.7.9` → `6.7.18`, **measured inert**: the compiler-only build is byte-identical to 0.8.0; the version bump is one byte. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.0 cut** — pin `6.6.20` → `6.7.9`, **measured inert**: the compiler-only build is byte-identical to 0.7.3; the version bump is two bytes. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.7.3 cut** — pin `6.6.2` → `6.6.20`, **not inert**: image 37,376 → 35,328 bytes; version bump itself one byte at `0x401A`. Fixed the banner 0.7.2 left at `v0.7.1`. `stdlib = ["fnptr"]` commented out to work around a cyrius bug. All local gates green; awaiting user tag, not iron-tested. Found CI's boot gates SKIP). Prior: 2026-09-11 (**v0.7.2 cut** — pin `6.5.36` → `6.6.2`; this file was not refreshed at that cut, the entry below was backfilled at v0.7.3). Prior: 2026-08-29 (**v0.7.1 cut** — pin `6.5.35` → `6.5.36` (**measured: zero emitted bytes changed**; `lib/fnptr.cyr` byte-identical between the two snapshots, `fncall2` body included), roadmap **M4** shipped as [`docs/standards/handoff-protocol.md`](../standards/handoff-protocol.md), and the one live bug writing that spec exposed: **`fb_mode_chosen` at `0x6C` overlapped `fb_size`'s u64 at `0x68` and was destroyed on every boot since v0.6.1** — always read `0`. Relocated to `0x78`; struct grew 120 → 128 bytes, `version` unchanged at 2. All four gates green. Awaiting user tag). Prior: 2026-08-29 (**v0.7.0 cut** — *ELF-load hardening*, closing audit F1–F4/F6/F7/F9 and merging M5+M7; `malformed_kernel.sh` 18/18 and `multi_ptload.sh` PASS). Prior: 2026-08-29 (**pre-1.0 security audit** — [`docs/audit/2026-08-29-audit.md`](../audit/2026-08-29-audit.md), 10 findings / 9 verified-sound; no code changed in that pass). Prior: 2026-08-26 (**v0.6.2 cut** — toolchain pin-bump patch release: `cyrius.cyml` pin `6.2.44` → `6.5.35`, `lib/fnptr.cyr` re-vendored from the matching stdlib snapshot (comment-only), banner `v0.6.1` → `v0.6.2`. Measured: pre- and post-bump trees built under the same compiler differ in **exactly one byte** — the banner's patch digit. Structural + OVMF gates green; handoff sequence re-disassembled because 6.5.35 is a regalloc release; **tagged `0.6.2` at `741e935`**). 2026-08-03 (**v0.6.1 cut** — native-resolution GOP mode selection via `QueryMode`/`SetMode`, `boot_info` 0x6C `fb_mode_chosen`, and the `ovmf_smoke.sh` `EXPECT` fix that made the banner gate derive from `VERSION`). 2026-06-27 (**v0.6.0 cut** — full-binary KASLR / ET_DYN PIE kernel load, `boot_info` 0x70 `kernel_base`, pin `6.2.24` → `6.2.44`). 2026-06-19 (**v0.5.1 cut** — pin-bump patch release `6.0.47` → `6.2.24`). 2026-06-03 (**v0.5.0 cut** — the `boot_info` feature-fill release: `initramfs_phys`/`size` + `cmdline_phys` + `acpi_rsdp_phys` populated pre-EBS, all optional + benign-on-failure). 2026-06-01 (Open-section reconcile to the agnos 1.40.x reality). 2026-05-28 (v0.4.3 — pin bump to 6.0.14).
+> **Last refresh**: 2026-12-24 (**v0.10.1 cut** — pin `6.7.18` → `6.7.24`, **not inert**: image 27,648 → 20,992 bytes. `stdlib = ["fnptr"]` declared again, `cyrius.lock` tracked, the CI kernel is agnos 1.58.2, erratum E2 closed. Not iron-tested). Prior: 2026-12-11 (**v0.10.0 cut** — a new kernel is tried once and the old one comes back, three new `flags` bits, `tests/trial_boot.py` in CI. Tagged and published the same day, CI proven at `0419e9e`; not iron-tested). Prior: 2026-11-01 (**v0.9.0 cut** — pre-EBS hardening: audit F8 closed by two-call memory-map sizing, `RAM` and `BI` hooks, CPUID check before `rdrand`, `tests/pre_ebs.sh` in CI. `memmap_phys` moved to its own allocation, and the image dropped to 22,016 bytes. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.3 cut** — ET_DYN / KASLR runtime coverage: `tests/kaslr.sh` and `tests/build_pie_agnos.sh`, a release-cut gate. One image byte moved. Found gnoboot runs `rdrand` without a CPUID check. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.2 cut** — real boot gates in CI: OVMF `_4M` paths, a pinned agnos kernel, SKIP exits 77, and a banner-vs-`VERSION` check. One image byte moved. All local gates green plus a runner simulation; awaiting user tag and the first real CI run, not iron-tested). Prior: 2026-11-01 (**v0.8.1 cut** — pin `6.7.9` → `6.7.18`, **measured inert**: the compiler-only build is byte-identical to 0.8.0; the version bump is one byte. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.8.0 cut** — pin `6.6.20` → `6.7.9`, **measured inert**: the compiler-only build is byte-identical to 0.7.3; the version bump is two bytes. All local gates green; awaiting user tag, not iron-tested). Prior: 2026-11-01 (**v0.7.3 cut** — pin `6.6.2` → `6.6.20`, **not inert**: image 37,376 → 35,328 bytes; version bump itself one byte at `0x401A`. Fixed the banner 0.7.2 left at `v0.7.1`. `stdlib = ["fnptr"]` commented out to work around a cyrius bug. All local gates green; awaiting user tag, not iron-tested. Found CI's boot gates SKIP). Prior: 2026-09-11 (**v0.7.2 cut** — pin `6.5.36` → `6.6.2`; this file was not refreshed at that cut, the entry below was backfilled at v0.7.3). Prior: 2026-08-29 (**v0.7.1 cut** — pin `6.5.35` → `6.5.36` (**measured: zero emitted bytes changed**; `lib/fnptr.cyr` byte-identical between the two snapshots, `fncall2` body included), roadmap **M4** shipped as [`docs/standards/handoff-protocol.md`](../standards/handoff-protocol.md), and the one live bug writing that spec exposed: **`fb_mode_chosen` at `0x6C` overlapped `fb_size`'s u64 at `0x68` and was destroyed on every boot since v0.6.1** — always read `0`. Relocated to `0x78`; struct grew 120 → 128 bytes, `version` unchanged at 2. All four gates green. Awaiting user tag). Prior: 2026-08-29 (**v0.7.0 cut** — *ELF-load hardening*, closing audit F1–F4/F6/F7/F9 and merging M5+M7; `malformed_kernel.sh` 18/18 and `multi_ptload.sh` PASS). Prior: 2026-08-29 (**pre-1.0 security audit** — [`docs/audit/2026-08-29-audit.md`](../audit/2026-08-29-audit.md), 10 findings / 9 verified-sound; no code changed in that pass). Prior: 2026-08-26 (**v0.6.2 cut** — toolchain pin-bump patch release: `cyrius.cyml` pin `6.2.44` → `6.5.35`, `lib/fnptr.cyr` re-vendored from the matching stdlib snapshot (comment-only), banner `v0.6.1` → `v0.6.2`. Measured: pre- and post-bump trees built under the same compiler differ in **exactly one byte** — the banner's patch digit. Structural + OVMF gates green; handoff sequence re-disassembled because 6.5.35 is a regalloc release; **tagged `0.6.2` at `741e935`**). 2026-08-03 (**v0.6.1 cut** — native-resolution GOP mode selection via `QueryMode`/`SetMode`, `boot_info` 0x6C `fb_mode_chosen`, and the `ovmf_smoke.sh` `EXPECT` fix that made the banner gate derive from `VERSION`). 2026-06-27 (**v0.6.0 cut** — full-binary KASLR / ET_DYN PIE kernel load, `boot_info` 0x70 `kernel_base`, pin `6.2.24` → `6.2.44`). 2026-06-19 (**v0.5.1 cut** — pin-bump patch release `6.0.47` → `6.2.24`). 2026-06-03 (**v0.5.0 cut** — the `boot_info` feature-fill release: `initramfs_phys`/`size` + `cmdline_phys` + `acpi_rsdp_phys` populated pre-EBS, all optional + benign-on-failure). 2026-06-01 (Open-section reconcile to the agnos 1.40.x reality). 2026-05-28 (v0.4.3 — pin bump to 6.0.14).
 
 ## Version
 
-**0.10.0** — cut 2026-12-11 (awaiting user tag). A new kernel is tried once, and the old one comes back unless the new one
+**0.10.1** — cut 2026-12-24. Pin `6.7.18` → `6.7.24`. No ABI change, and the source differs from 0.10.0 only in the
+banner's digit and in comments.
+
+**⚠ The thing worth knowing about this cut: the image is not inert, and it now relies on the firmware to clear memory.**
+27,648 → 20,992 bytes. The code is smaller, and the last 2,304 bytes of variables, all of which start at zero (`notes`, its
+two counters and the kernel's entry point among them), are no longer in the file: `.rdata` is `0xF00` bytes in memory and
+`0x600` in the file. PE/COFF says a loader fills the difference with zeros. OVMF does, checked with RAM filled with `0xAF`
+before the firmware ran. A firmware that did not would start gnoboot with garbage in its own state. **Burn it.**
+
+Also: `stdlib = ["fnptr"]` is declared again (§ Dependencies), the pinned kernel of the boot gates is agnos 1.58.2, which
+reads the three trial `flags` bits and honours `struct_size`, and the installer in CI is downloaded before it is run.
+
+Prior — **0.10.0** — cut 2026-12-11, tagged `0.10.0`. A new kernel is tried once, and the old one comes back unless the new one
 confirms that it came up (ADR 0002, `handoff-protocol.md` § 9). No field of `boot_info` moved. `flags` gained bits 3, 4
 and 5, and bit 5 is set on every boot, so an ordinary boot now gives `0x22`.
 
-**⚠ The thing worth knowing about this cut: two changes that OVMF cannot vouch for.** Every boot now reads the kernel
+**⚠ The thing worth knowing about that cut: two changes that OVMF cannot vouch for.** Every boot now reads the kernel
 file whole and copies it into place, and a trial boot writes to the ESP through the firmware's own FAT driver. What to
 check on iron is listed in the [issue](issues/2026-12-10-one-kernel-path-and-no-way-back.md). **Burn it.**
 
@@ -60,8 +72,8 @@ The version bump alone is one byte, `0x401A`. See § Binary.
 
 1. **The `0.7.2` binary prints `v0.7.1`** and fails `ovmf_smoke.sh`. It boots fine;
    only the string was wrong.
-2. **`stdlib = ["fnptr"]` is commented out**, working around a cyrius bug still
-   present at 6.7.18. See § Dependencies, and § Toolchain before touching `lib/`.
+2. **`stdlib = ["fnptr"]` is commented out**, working around a cyrius bug. Undone
+   at 0.10.1.
 3. **CI runs no boot gate.** See § Open. That is how (1) shipped green.
 
 Prior — **0.7.2** — cut 2026-09-11, tagged `0.7.2`. Pin `6.5.36` → `6.6.2`, plus
@@ -199,10 +211,12 @@ change.
 
 ## Toolchain
 
-- **Cyrius pin**: `6.7.18` (in `cyrius.cyml [package].cyrius`) — advanced from
-  `6.7.9` at the **v0.8.1** cut. Pin, `~/.cyrius/current` and latest-published
-  all agree. **Measured inert**: zero bytes differ from the 0.8.0 image before
-  the version bump.
+- **Cyrius pin**: `6.7.24` (in `cyrius.cyml [package].cyrius`) — advanced from
+  `6.7.18` at the **v0.10.1** cut. **Not inert** (see § Binary). `lib/fnptr.cyr`
+  is the same file in both. 6.7.22 and 6.7.24 build the same image.
+- **Prior pin** `6.7.18` — advanced from
+  `6.7.9` at the **v0.8.1** cut. **Measured inert**: zero bytes differ from the
+  0.8.0 image before the version bump.
 - **Prior pin** `6.7.9` — advanced from `6.6.20` at the **v0.8.0** cut. **Measured
   inert** against the 0.7.3 image the same way.
 - **Prior pin** `6.6.20` — advanced from `6.6.2` at the **v0.7.3** cut. **Not
@@ -257,43 +271,40 @@ change.
     - 6.6.16 — byte lists are baked into the image instead of stored by code at
       entry; values hold from the first instruction. Drops 2 KB.
     - 6.6.20 — **a hard constraint, not a feature.** `fn fncall0..8` is refused
-      outside an included file named `fnptr.cyr`. See § Dependencies for how
-      that collides with gnoboot's manifest.
+      outside an included file named `fnptr.cyr`.
+    - 6.7.22 — the first release after that constraint that builds this manifest:
+      see § Dependencies.
 
-**Re-vendoring `lib/`** ⛔ **changed at v0.7.3.** `fnptr` is undeclared while the
-cyrius bug in § Dependencies stands, and with nothing declared the usual verbs
-are destructive:
-
-- **Bare `cyrius lib sync` copies the whole 113-file snapshot** into the
-  deliberately one-file `lib/`, because an empty declaration means "full".
-- **`cyrius update` does the same from the wrong toolchain.** It ignores the pin
-  and copies `~/.cyrius/current`'s snapshot (observed: 6.7.18 under a 6.6.20 pin),
-  including over `lib/fnptr.cyr`. This is true with `fnptr` declared as well.
-  Never run it here.
-
-To re-vendor: bump `[package].cyrius` first, uncomment `stdlib = ["fnptr"]`, run
-`cyrius lib sync --no-lock`, then re-comment the line. The pin must move first,
-because sync vendors from the **manifest pin** and otherwise silently re-vendors
-the old snapshot. Do not pass `--full`. A build run while the line is uncommented
-writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
+**Re-vendoring `lib/`**: bump `[package].cyrius` first, then `cyrius lib sync`. It
+takes the pinned release's snapshot, copies the one declared module and rewrites
+`cyrius.lock`, which is tracked. (It rewrites a lock but does not create one;
+`cyrius deps` does.) Commit all three together: CI starts with
+`cyrius deps --locked`, which fails when `lib/` or the lock is not what the pin
+gives. Do not pass `--full`, which copies the whole snapshot into the
+deliberately one-file `lib/`. `cyrius update` does the same as the plain sync
+here; that it ignored the pin, as this file said through 0.10.0, is fixed at
+6.7.24.
 
 ## Binary
 
-- **`build/BOOTX64.EFI`**: 27,648 bytes at v0.10.0 (was 22,016). The banner's minor
-  digits are at file offsets `0x5816` and `0x5818`, its patch digit at `0x581C`.
+- **`build/BOOTX64.EFI`**: 20,992 bytes at v0.10.1 (was 27,648). The banner's minor
+  digits are at file offsets `0x4816` and `0x4818`, its patch digit at `0x481C`.
   PE32+ EFI Application,
   x86_64, subsystem 0x000A,
   `DllCharacteristics` 0x0140 = NX_COMPAT + DYNAMIC_BASE, `.reloc` populated.
 - **`.rdata` is writable** (`0xC0000040`, R+W, no X) and holds gnoboot's globals
   despite the name, so `efi_fail`'s in-place patch of `msg_fail` still works
   now that the template is baked. `.text` stays R+X, not W.
+- **`.rdata` is larger in memory than in the file since v0.10.1**: `0xF00` against
+  `0x600`. The difference is variables that start at zero, and the firmware's image
+  loader clears them.
 - Since cyrius 6.6.5 the `fncallN` call sequences are **emitted inline at every
   firmware-call site**, the three bare-statement `SetMode` calls included (those
   were the holdouts from 6.5.17, which lowered expression position only). No
   direct `call` reaches the `lib/fnptr.cyr` bodies. **`lib/fnptr.cyr` is
   therefore no longer live code on the boot path**; it is needed only so
   `FINDFN` succeeds, which is what enables the lowering.
-- The build's `note: 9 unreachable fns (1352 bytes)` covers all **nine**
+- The build's `note: 9 unreachable fns (1262 bytes)` covers all **nine**
   vendored bodies, `fncall0`..`fncall8`, per `CYRIUS_DCE_VERBOSE=1`. This is the
   transition this file previously told readers to watch for. If it ever reads
   fewer than 9, something started reaching a body again.
@@ -303,9 +314,9 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
   goes through `mov rsp,r13; ret`.
 - **Banner storage note** ⚠ reversed at v0.7.3. `var foo[N] = { ... }` byte
   lists are now a contiguous blob in `.rdata`: the banner is at file offset
-  `0x5800`, `msg_fail` at `0x5860`, and `boot_info` at `0x5A40`. So the `AGNO`
-  magic is **data**, not an immediate; searching a disassembly for `0x41474e4f`
-  finds nothing. `tests/verify_pe.sh` checks the banner this way since v0.8.2,
+  `0x4800`, `msg_fail` at `0x4860`, and `boot_info` at `0x4A40`. So the `AGNO`
+  magic is **data**; the one immediate `0x41474e4f` in the code is the comparison in
+  `boot_info_sane`. `tests/verify_pe.sh` checks the banner this way since v0.8.2,
   though the OVMF gate is still what proves it prints.
 
 ## Source
@@ -336,12 +347,12 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
       `jmp rax`. Re-confirmed at the **v0.9.0** cut: `mov rdi,rax` →
       `mov rax,[rbp-0x198]` → `mov [rbp-0x3c0],rax` → `jmp rax`. The extra
       store is `jt`'s own stack slot — it writes the stack, never RDI. Same
-      shape at the **v0.10.0** cut.
+      shape at the **v0.10.0** and **v0.10.1** cuts.
     - `cpu_has_rdrand` (v0.9.0): same lea-into-rax idiom, then `mov r9,rax` /
       `push rbx` / `mov eax,1` / `cpuid` / `pop rbx` / `mov [r9],rcx`. `cpuid`
       clobbers rax, rbx, rcx and rdx, so `&out` must survive in `r9`, and rbx is
-      callee-saved. Confirmed at the cut.
-    - `rdrand_u64` was re-confirmed at the same cut: the CPUID check sits before
+      callee-saved. Confirmed at the cut, and again at **v0.10.1**.
+    - `rdrand_u64` was re-confirmed at both cuts: the CPUID check sits before
       `var pout = &out`, so the lea still immediately precedes the block. Since
       6.6.5 the landing is another thing to check: see **Entry** in § Binary.
 - `var foo[N]` sizes are in **u64 slots** — `N` × 8 bytes, not `N` bytes.
@@ -356,17 +367,22 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
 - `tests/ovmf_smoke.sh` — runtime gate. Builds GPT-disk-with-ESP,
   copies `BOOTX64.EFI` + optionally `/boot/agnos`, boots under
   qemu-system-x86_64 + OVMF + `-cpu max`, greps ConOut serial. `EXPECT`
-  and `AGNOS_KERNEL` are env hooks — the two v0.7.0 gates below drive it
-  entirely through them, so no disk or QEMU logic is duplicated anywhere in
-  the test tree.
-- **⛔ Exit 77 means "did not run", and it is not a pass.** All three boot
-  gates use it when tooling, firmware or a kernel is missing, and the two
-  outer gates pass an inner 77 through. They exited 0 before v0.8.2.
+  and `AGNOS_KERNEL` are env hooks — the other shell gates that boot drive it
+  through hooks like these and have no disk or QEMU logic of their own.
+  `trial_boot.py` has its own.
+- **⛔ Exit 77 means "did not run", and it is not a pass.** All six boot gates
+  use it when tooling or firmware is missing: five in CI, and `kaslr.sh` at
+  release cuts. Five of them use it for a missing kernel too; `ovmf_smoke.sh`
+  boots a 4-byte stub instead, and fails. The four that run `ovmf_smoke.sh` pass
+  its 77 through. The three gates older than v0.8.2 exited 0 until then.
 - **Timing**, from a fast 16-core host under TCG: banner 2 s (default deadline
   20 s), `fail @ CODE` 2 s (12 s), `Launching kybernet` 8 s (25 s). QEMU never
-  exits by itself, so every boot takes its full deadline.
+  exits by itself, so every boot takes its full deadline, except in
+  `trial_boot.py`, which stops QEMU.
 - `tests/fetch_agnos.sh` — downloads the `agnos-x86_64` release asset and checks
-  it against `SHA256SUMS`. The version is pinned in `tests/AGNOS_VERSION`.
+  it against `SHA256SUMS`. The version is pinned in `tests/AGNOS_VERSION`: 1.58.2
+  since v0.10.1, the first pinned kernel that honours `struct_size` and reads the
+  trial `flags` bits.
 - `tests/pre_ebs.sh` — **v0.9.0 gate, in CI.** Forces `RAM` with a 64 MB guest, and
   builds modified copies of the source to force `BI` and a map past the old 16 KB.
   Every edit must match exact source text or the gate fails, and the map-growth
@@ -379,8 +395,10 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
   reports what started. It covers every combination of the four kernel files, a cut at each step of a confirm, a cut
   inside the firmware's rename (every subset of the sectors it changed), and an ESP that is read-only, full, or fails
   every write. It stops QEMU as soon as a boot has its answer and runs one per core: about two minutes on
-  16 cores and four on 4. `TORN_ALL=1` also varies the sectors no kernel load depends on. It does agnos's half with mtools, so it
-  says nothing about agnos.
+  16 cores and four on 4. `TORN_ALL=1` also varies the sectors no kernel load depends on. It does agnos's confirm with
+  mtools, because these disks have no root file system to run a program from. Of agnos it checks only that the kernel says
+  it is on trial, so the `agnos` case needs 1.57.20 or newer (since v0.10.1). agnos's own
+  `scripts/smoke/esp-trial-smoke.sh` drives both halves.
 - `tests/kaslr.sh` — **v0.8.3 gate, release-cut only.** Boots a PIE kernel and
   asserts each boot lands in the slide window, 2 MB-aligned, reaches `Launching
   kybernet`, and that the base varies, with a third boot to settle a 1-in-111 tie.
@@ -414,13 +432,15 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
 ## CI / Release
 
 - `.github/workflows/ci.yml` — every push + PR. Install cyrius
-  (canonical install.sh + post-install smoke per the agnos pattern),
+  (canonical install.sh, downloaded and then run since v0.10.1, + post-install
+  smoke per the agnos pattern), check `lib/` and `cyrius.lock` against the pin
+  (`cyrius deps --locked`, since v0.10.1),
   build with `CYRIUS_TARGET_EFI=1`, run the structural gate, fetch the
-  pinned agnos kernel, run all three boot gates against it, upload
+  pinned agnos kernel, run the boot gates against it, upload
   `BOOTX64.EFI` as artifact. **Proven at `55e8688`**: OVMF smoke 21 s,
   malformed-kernel 223 s, multi-`PT_LOAD` 120 s, all passing. `tests/pre_ebs.sh`
   joined at v0.9.0 and took 100 s in that release's run. `tests/trial_boot.py` joined
-  at v0.10.0 and has not run on GitHub yet. **A step taking 0 seconds
+  at v0.10.0 and took 258 s in that release's run, where `pre_ebs.sh` took 181 s. **A step taking 0 seconds
   means a gate did not boot.** `tests/kaslr.sh` is not wired in: the
   agnos release asset is ET_EXEC, so CI coverage of the PIE branch would need agnos
   to publish a PIE asset. It runs at release cuts instead.
@@ -432,34 +452,23 @@ writes a `cyrius.lock`; delete it, since the dep it pins is undeclared again.
 
 Direct (declared in `cyrius.cyml`):
 
-None declared since v0.7.3. `src/main.cyr` includes one stdlib module directly:
+- stdlib — `fnptr`, one file, `lib/fnptr.cyr` (`fncall0`–`fncall8`, the definitions
+  that enable the compiler's inline MS x64 firmware-call lowering). Vendored from the
+  `6.7.24` snapshot, tracked in git with `cyrius.lock`, and never hand-edited.
+  `src/main.cyr` includes it. Since 6.6.5 no call site reaches its bodies (see
+  § Binary), so a change there is no longer a boot-path change. The file is the same
+  in the 6.7.18 and 6.7.24 snapshots. No other stdlib deps; a UEFI Application is
+  freestanding.
 
-- stdlib — `lib/fnptr.cyr` (`fncall0`–`fncall8`, the definitions that enable the
-  compiler's inline MS x64 firmware-call lowering). Vendored from the `6.7.18`
-  snapshot and tracked in git; never hand-edited. Since 6.6.5 no call site
-  reaches its bodies (see § Binary), so a change there is no longer a boot-path
-  change. The `6.7.9` → `6.7.18` delta is comment-only; the `6.6.20` → `6.7.9` one
-  was real code (`cx` arms, and `fncall8`'s argument order on other targets) and
-  emitted zero bytes here. No other stdlib deps; a UEFI Application is freestanding.
-
-**⛔ `stdlib = ["fnptr"]` is commented out in `cyrius.cyml` — a workaround for a
-cyrius bug, present at 6.6.20 and still at 6.7.18.** With it declared, build,
-test, bench and fuzz all fail with `reserved intrinsic name 'fncall0'`. The
-mechanism: `PP_EMIT_PKGVER` writes `var CYRIUS_PKG_VERSION = "…";` with no trailing
-newline, so when the first prelude line is an `include`, that file's `#@file`
-marker lands mid-line and `FM_BUILD` never registers it. The file reads as
-`<source>`, and 6.6.20's exemption for files named `fnptr.cyr` does not apply.
-Every consumer loses attribution on its first prelude include, but only gnoboot
-has `fnptr` there, because `fnptr` is its only dep. Any line in between (even a
-blank one) avoids it, and reordering is not available with one dep.
-
-The workaround costs nothing at build time: `--no-deps` and the undeclared form
-produce the same image. Each build prints a harmless note that `lib/fnptr.cyr` is
-outside the declared footprint; ignore its advice to delete the file. What it costs is the automatic re-vendor, so see
-§ Toolchain before touching `lib/`. Tracked in the roadmap.
+**`stdlib = ["fnptr"]` is declared again since v0.10.1.** It was commented out from
+v0.7.3 to v0.10.0, because build, test, bench and fuzz all failed with `reserved
+intrinsic name 'fncall0'` at 6.6.20. The declaration `PP_EMIT_PKGVER` writes ended
+without a newline, so the first included file lost its name and 6.6.20's exemption for
+files called `fnptr.cyr` did not apply. cyrius fixed that in 6.7.22 (6.7.21 still
+refuses). The image is the same bytes with and without the declaration.
 
 **The test target builds again** (it did not through v0.7.1). `cyrius test`,
-`bench` and `fuzz` all pass at 6.7.18, on smoke-level cases only. They and
+`bench` and `fuzz` all pass at 6.7.24, on smoke-level cases only. They and
 `src/test.cyr` reach stdlib modules that are not vendored, through the
 compiler-side fallback to the pinned snapshot; that is deliberate, because
 vendoring them would grow the one-file `lib/`. Neither release gate touches
@@ -510,21 +519,16 @@ this path — `verify_pe.sh` and `ovmf_smoke.sh` both work off
 
 > Per-field consumer status lives in
 > [`docs/standards/handoff-protocol.md` § 8](../standards/handoff-protocol.md).
-> **Three cross-repo items are open against agnos**, all filed by the M4 spec
-> work and none of them gnoboot's to change:
-> 1. **Erratum E2 — `mbi.cyr` reads `struct_size` with `load64(src + 8)`**, which
->    captures `flags` in the upper half. `ssz` is therefore always ≳2³² whenever a
->    flag bit is set, so its `min(struct_size, 128)` clamp is **always 128** — the
->    clamp exists precisely to stop a fixed 128-byte copy over-reading a 120-byte
->    struct, and reading the field as a `u64` makes that fix inert. Benign today;
->    it means agnos has no working bound from `struct_size`, which is the one
->    mechanism the spec's forward-compat rules rely on. Fix: `load32(src + 8)`.
-> 2. **`flags` bit 2 (`kaslr_no_entropy`) has no reader.** Until it does, a KASLR
+> **Two cross-repo items are open against agnos**, both filed by the M4 spec
+> work and neither of them gnoboot's to change. Both checked at agnos 1.58.2:
+> 1. **`flags` bit 2 (`kaslr_no_entropy`) has no reader.** Until it does, a KASLR
 >    report cannot tell a real slide from the deterministic fallback.
-> 3. **`fb_mode_chosen` needs a reader at `0x78`** for a burn to answer the
+> 2. **`fb_mode_chosen` needs a reader at `0x78`** for a burn to answer the
 >    AMD-Zen scanout question. It carried no valid value before v0.7.1, so there
 >    is nothing to migrate — only something to add.
-
+>
+> The third, erratum E2 (agnos read `struct_size` as a `u64`, so its bound did
+> nothing), is fixed in agnos 1.57.20.
 
 - **agnos kernel** (≥ 1.47.4 for the KASLR/PIE path; ≥ 1.30.0 for the
   sovereign-struct contract itself) — receives `RDI = &boot_info` via
@@ -534,8 +538,18 @@ this path — `verify_pe.sh` and `ovmf_smoke.sh` both work off
 
 ## Verified
 
-- **v0.10.0 gates** (QEMU OVMF, 2026-12-11, **not yet on GitHub**): image
-  `a980909496068be7…`, reproduced byte for byte in Ubuntu 24.04. Structural PASS.
+- **v0.10.1 gates** (QEMU OVMF, 2026-12-25, **not yet on GitHub**): image `056aa791981c69b7…`, and the released
+  cyrius 6.7.24, installed the way CI does it, builds the same bytes. Structural PASS. OVMF runtime PASS on the
+  released agnos 1.58.2. `malformed_kernel.sh` **18/18**. `multi_ptload.sh` **PASS** on ET_EXEC and PIE.
+  `pre_ebs.sh` **PASS**. `trial_boot.py` **106/106**. `kaslr.sh` **PASS**. `cyrius test`, `bench`, `fuzz` green.
+  Disassembled: the landing, `cpu_has_rdrand`, `rdrand_u64` and the handoff tail.
+  - **Baseline first:** the 0.10.0 source at 6.7.18 with agnos 1.57.14 gives the same counts in the CI gates.
+  - **The variables that are no longer in the file:** with guest RAM filled with `0xAF` before the firmware ran, a
+    page the firmware hands out still held `0xAF`, and gnoboot still made its trial boot with the right notes,
+    `flags` and entry point.
+  - **Erratum E2:** a copy whose `struct_size` says 112 is accepted by agnos 1.57.14, and refused by 1.58.2.
+- **v0.10.0 gates** (QEMU OVMF, 2026-12-11; **CI proven at `0419e9e`**): image
+  `a980909496068be7…`, and the published `BOOTX64.EFI` is the same bytes. Structural PASS.
   `trial_boot.py` **106/106** on agnos 1.57.14 and 1.57.19. OVMF runtime PASS.
   `malformed_kernel.sh` **18/18**. `multi_ptload.sh` **PASS** on ET_EXEC and PIE.
   `pre_ebs.sh` **PASS**. `kaslr.sh` **PASS**. `cyrius test`, `bench`, `fuzz` green.
@@ -616,9 +630,10 @@ this path — `verify_pe.sh` and `ovmf_smoke.sh` both work off
   the handoff tail; nothing between `mov rdi,rax` and `jmp rax` writes RDI. `boot_info`
   header read from the image: `0x41474E4F`, version 2, `struct_size` `0x80`.
 - ⚠ **No release since the 6.6.5 entry change is iron-validated** (v0.7.3 through
-  v0.10.0), and that matters more than usual. v0.9.0 also moved the memory map, the
-  first thing the kernel reads after entry, and v0.10.0 changed how the kernel file
-  is loaded and made gnoboot's first write to the ESP. The entry change altered the sequence
+  v0.10.1), and that matters more than usual. v0.9.0 also moved the memory map, the
+  first thing the kernel reads after entry, v0.10.0 changed how the kernel file
+  is loaded and made gnoboot's first write to the ESP, and v0.10.1 leaves zeroed
+  variables to the firmware's image loader. The entry change altered the sequence
   every firmware call runs under, and
   cyrius's own notes say OVMF tolerates a misaligned CALL. **Run it on the next
   agnos burn.**
@@ -673,8 +688,9 @@ this path — `verify_pe.sh` and `ovmf_smoke.sh` both work off
   `cmdline_phys` (0x20) from `\boot\cmdline`, and `acpi_rsdp_phys` (0x38)
   from the EFI Configuration Table — all optional + benign-on-failure. The
   **cross-repo follow-on is agnos-side**: the kernel reads `acpi_rsdp_phys`,
-  but `initramfs` and `cmdline` are diagnostic-only there (`core/initrd.cyr`
-  mounts a synthetic INDR image from a fixed `0x6000`; no cmdline parser).
+  but `initramfs` and `cmdline` are diagnostic-only there, still at 1.58.2
+  (`core/initrd.cyr` mounts a synthetic INDR image from a fixed `0x6000`, in test
+  builds only; no cmdline parser).
   Wiring the kernel to act on them, and settling the **initramfs
   format end-to-end** (gnoboot is deliberately format-neutral — sovereign
   INDR, not Linux cpio.gz), is the next step. Tracks the agnosticos

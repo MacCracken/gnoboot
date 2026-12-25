@@ -110,7 +110,7 @@ fi
 printf '  no RDRAND expect base 0x2000000 ... '
 rc=0
 AGNOS_KERNEL="$KERNEL" EXPECT="KASLR: kernel_base=2000000" QEMU_CPU="max,rdrand=off" \
-    QEMU_TIMEOUT=20 "$ROOT/tests/ovmf_smoke.sh" >"$D/log.nordrand" 2>&1 || rc=$?
+    QEMU_TIMEOUT="${QEMU_TIMEOUT:-20}" "$ROOT/tests/ovmf_smoke.sh" >"$D/log.nordrand" 2>&1 || rc=$?
 if [ "$rc" -eq 77 ]; then
     echo "SKIP"
     exit 77

@@ -1,12 +1,15 @@
 # 2026-12-10 — gnoboot loads one kernel path, so a kernel that does not boot leaves no way back
 
-**Status:** 🟡 **OPEN** — gnoboot's half is **0.10.0** (cut 2026-12-11, tested under OVMF). agnos's half is built for
-1.57.20. What is left is both releases, `ark`, and a run on real hardware.
+**Status:** 🟡 **OPEN** — gnoboot's half is **0.10.0** and agnos's is **1.57.20**, both released and tested under OVMF.
+What is left is `ark`, and a run on real hardware.
+**2026-12-24:** cyrius 6.7.24 changes nothing gnoboot needs here, but it does give `ark` the call it was missing:
+`sys_boot_kernel` (since 6.7.23) wraps agnos's `boot_kernel`#116. ark 1.5.4 does not call it yet. This waits for `ark` and
+for the five points below on iron.
 Filed from agnosticos (2026-12-10) at the operator's request.
 **Checked against:** gnoboot **0.9.0**, agnos **1.57.19**.
 **Severity:** medium. Nothing is broken today, because kernels are put on the boot partition from Linux. It blocks AGNOS
 installing its own kernels.
-**The other half:** agnos `docs/development/issues/2026-12-10-the-boot-partition-is-read-only-so-ark-cannot-install-a-kernel.md`.
+**The other half:** agnos `docs/development/issues/archived/2026-12-10-the-boot-partition-is-read-only-so-ark-cannot-install-a-kernel.md`, closed there with 1.57.20.
 
 ## What was decided
 

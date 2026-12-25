@@ -10,32 +10,23 @@ modern strict-W^X UEFI (see `agnosticos/docs/development/iron-nuc-zen-log.md`
 § *Diagnosis 2*). The AGNOS sovereignty pattern (cyrius replaced
 gcc/clang/llvm; agnos replaced Linux) eats GRUB next.
 
-## Status — v0.1.0 (2026-05-13)
+## Status
 
-Released. Verified end-to-end on QEMU OVMF: gnoboot loads
-`\boot\agnos`, builds sovereign boot-info struct, ExitBootServices,
-jumps to kernel entry. Kernel takes over and prints its banner +
-9 init checkpoints post-EBS.
+Pre-1.0. The current version, its gates and what has run on real hardware
+are in [`docs/development/state.md`](docs/development/state.md), and what is
+left before 1.0 is in [`docs/development/roadmap.md`](docs/development/roadmap.md).
 
-| Step | Description | Status |
-|------|-------------|--------|
-| 3 | Console banner via SystemTable→ConOut→OutputString | ✓ |
-| 3.5 | CI / release workflows + structural + OVMF gates | ✓ |
-| 4 | `bs->HandleProtocol(ImageHandle, &LoadedImageGuid, &out)` | ✓ |
-| 5 | Open `\boot\agnos` via SimpleFileSystem, read first 4 bytes, check ELF magic | ✓ |
-| 5b | Parse ELF64 program header, AllocatePages at `0x100000`, load 245 KB segment, verify ELF magic at load addr | ✓ |
-| 6 | Size the memory map, allocate for it, GetMemoryMap; capture map_key | ✓ |
-| 7 | Build sovereign boot-info struct, ExitBootServices, jump to kernel entry with `RDI = &boot_info` | ✓ |
-| 8 | agnos shim swap MB2→sovereign struct (cross-repo edit in agnos 1.30.0) | ✓ |
+What it does, in order:
 
-**Pending validation (post-v0.1.0):**
-
-| Step | Description | Status |
-|------|-------------|--------|
-| 9   | End-to-end kernel boot reaches scheduler + tier3 test | partial — kernel stalls at `Page tables: 1024MB mapped` (agnos-side investigation; not gnoboot) |
-| 12  | Iron Attempt 5 on NUC AMD via full `agnosticos/scripts/install-usb.sh` re-provision | pending |
-
-Full plan: `agnosticos/docs/development/path-c-sovereign-uefi.md`.
+1. Loads `\boot\initramfs` and `\boot\cmdline` from the ESP, if they are there.
+2. Chooses a kernel: `\boot\agnos`, a new one at `\boot\agnos.new` that is
+   tried once, or `\boot\agnos.old` when the default is missing or damaged.
+3. Checks the ELF64 file, loads every segment, and slides a PIE kernel to a
+   random base.
+4. Picks the largest RGB or BGR display mode, finds the ACPI RSDP, and fills
+   the boot-info struct.
+5. Takes the memory map, calls `ExitBootServices`, and jumps to the kernel with
+   `RDI = &boot_info`.
 
 ## Build
 
@@ -57,8 +48,10 @@ tests/ovmf_smoke.sh
 Builds a 64MB GPT disk with an ESP at 1MiB offset, copies
 `build/BOOTX64.EFI` to `\EFI\BOOT\BOOTX64.EFI` on that ESP, boots under
 QEMU + OVMF, and greps for the expected banner on the firmware ConOut
-serial. SKIPs gracefully if `qemu-system-x86_64`, `parted`, `mtools`,
-or `edk2-ovmf` is not installed.
+serial. Prints SKIP and exits 77, which is not a pass, if
+`qemu-system-x86_64`, `parted`, `mtools` or `edk2-ovmf` is not installed.
+The other gates are listed in
+[`docs/development/state.md`](docs/development/state.md) § Tests.
 
 ## Architecture
 
@@ -72,15 +65,14 @@ GRUB on the boot path. Entry contract (MS x64 ABI):
 | RSP      | firmware-provided stack |
 | (return) | `EFI_STATUS` in RAX |
 
-Cyrius emits a 5-byte `e9 00 00 00 00` (jmp +0) prologue at `.text+0`
-that touches no GPRs, so RCX/RDX from firmware survive into our first
-user byte.
+Cyrius emits a jump at `.text+0` to a landing that saves RCX and RDX and
+calls `efi_main(handle, st)`.
 
 Handoff to the AGNOS kernel uses a sovereign boot-info struct (magic
-`0x41474E4F = 'AGNO'`, pointer in `RDI` per SysV ABI). Versioned, with
-inlined critical fields (initramfs, cmdline, memmap pointer, ACPI RSDP,
-UEFI SystemTable for post-EBS runtime services) + an extensible tag
-stream. Spec: `docs/handoff-protocol.md` (to be written at Step 7).
+`0x41474E4F = 'AGNO'`, pointer in `RDI` per SysV ABI). Versioned, flat, every
+field at a fixed offset: initramfs, cmdline, memmap pointer, ACPI RSDP, UEFI
+SystemTable for post-EBS runtime services, framebuffer, kernel base. Spec:
+[`docs/standards/handoff-protocol.md`](docs/standards/handoff-protocol.md).
 
 ## License
 

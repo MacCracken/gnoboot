@@ -41,8 +41,11 @@ jobs:
         run: |
           set -e
           export CYRIUS_VERSION="$(grep -oP '(?<=^cyrius = ")[^"]+' cyrius.cyml)"
-          curl -fsSL --retry 5 --retry-all-errors \
-            "https://github.com/MacCracken/cyrius/releases/download/$CYRIUS_VERSION/install.sh" | sh
+          # Download, then run. In `curl … | sh` a failed download is an
+          # empty script, which succeeds.
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/install.sh" \
+            "https://github.com/MacCracken/cyrius/releases/download/$CYRIUS_VERSION/install.sh"
+          sh "$RUNNER_TEMP/install.sh"
           echo "$HOME/.cyrius/bin" >> $GITHUB_PATH
           echo "CYRIUS_HOME=$HOME/.cyrius" >> $GITHUB_ENV
           "$HOME/.cyrius/bin/cyrius" --version || {

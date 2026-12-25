@@ -8,7 +8,7 @@
 > **Roadmap**: milestone **M4**. Drafted 2026-08-29 at gnoboot **0.7.1**, whose
 > struct growth (§ Errata **E1**) was found by writing it.
 > **Not yet frozen** — freezing is a v1.0 criterion, and § Errata lists what
-> must close first: **E1 fixed at 0.7.1**; **E2 is agnos-side and open**; **E3 is
+> must close first: **E1 fixed at 0.7.1**; **E2 fixed in agnos 1.57.20**; **E3 is
 > a decision owed at the freeze**.
 
 ## 0. Why this exists
@@ -214,28 +214,27 @@ handoff:
 
 ## 8. Consumer status
 
-As of agnos **1.56.52**:
+As of agnos **1.58.2**, read from its source for gnoboot 0.10.1:
 
 | field | consumed? |
 |---|---|
-| `magic`, `struct_size` | ✅ validated at entry (`kernel/arch/x86_64/mbi.cyr`) — but see **E2** |
-| `memmap_phys` / `count` / `entsize` | ✅ functional — `pmm_probe_memmap`, `pmm_extend_to_memmap`, `pmm_migrate_bitmap` |
+| `magic`, `struct_size` | ✅ validated at entry (`kernel/arch/x86_64/mbi.cyr`). Through 1.57.19 the `struct_size` bound did nothing: see **E2** |
+| `memmap_phys` / `count` / `entsize` | ✅ functional — `pmm_probe_memmap`, `pmm_extend_to_memmap`, `pmm_migrate_bitmap`, and `uefi_span_check` at boot |
 | `fb_phys` / `pitch` / `width` / `height` / `size` | ✅ functional — `fb_console`, WC remap |
 | `acpi_rsdp_phys` | ✅ functional — `acpi.cyr` falls back to it when the legacy scan fails, and validates signature + checksum first |
-| `kernel_base` | ✅ functional — reported as the KASLR slide probe; also read by `sched.cyr` |
-| `flags` bit 2 (`kaslr_no_entropy`) | ❌ **not yet read.** New at gnoboot 0.7.0; until the kernel reads it, a KASLR report cannot distinguish a real slide from the fallback. |
-| `initramfs_phys` / `size`, `cmdline_phys` | ⚠ **diagnostic only.** Printed as hex at boot; nothing acts on them. `core/initrd.cyr` still mounts a synthetic INDR image from a fixed `0x6000`, and there is no cmdline parser. This is the open cross-repo item — the ISO Stage-4 read-only live-`.iso` path needs it. |
-| `efi_st_phys` | ⚠ stored; no runtime-services caller yet |
+| `kernel_base` | ✅ functional — reported as the KASLR slide probe; also read by `pmm.cyr` and `sched.cyr` |
+| `flags` bit 2 (`kaslr_no_entropy`) | ❌ **not read.** Until the kernel reads it, a KASLR report cannot distinguish a real slide from the fallback. |
+| `initramfs_phys` / `size`, `cmdline_phys` | ⚠ **diagnostic only.** Printed as hex at boot; nothing acts on them. `core/initrd.cyr` mounts a synthetic INDR image from a fixed `0x6000`, in test builds only, and there is no cmdline parser. This is the open cross-repo item — the ISO Stage-4 read-only live-`.iso` path needs it. |
+| `efi_st_phys` | ❌ not read; no runtime-services caller yet |
 | `fb_mode_current` / `fb_mode_max` | ⚠ diagnostic |
-| `flags` bits 3 and 4 (`kernel_trial`, `kernel_fallback`) | ❌ **not read by any released agnos**, so every trial ends after one boot. Read in the agnos tree for 1.57.20 (`kernel/core/esp.cyr`). |
-| `flags` bit 5 (`trial_capable`) | ❌ **not read by any released agnos.** In the agnos tree for 1.57.20 an install is refused, with a reason, when it is clear. |
-| `fb_mode_chosen` | ❌ **not read.** Newly functional at 0.7.1 (it carried no valid value before). A burn wanting the scanout answer needs a kernel-side reader at `0x78`. |
+| `flags` bits 3 and 4 (`kernel_trial`, `kernel_fallback`) | ✅ functional since 1.57.20 (`kernel/core/esp.cyr`): a kernel on trial confirms itself, and an install knows which file is the good one. Through 1.57.19 nothing read them, so every trial ended after one boot. |
+| `flags` bit 5 (`trial_capable`) | ✅ functional since 1.57.20: an install is refused, with a reason, when it is clear. |
+| `fb_mode_chosen` | ❌ **not read.** Functional since 0.7.1 (it carried no valid value before). A burn wanting the scanout answer needs a kernel-side reader at `0x78`. |
 
 ## 9. The kernel files on the ESP, and trying a new one
 
 > Since 0.10.0. The reasons are in
-> [ADR 0002](../adr/0002-trial-kernel-by-rename.md). agnos's half is in its tree for 1.57.20 and was not released on
-> 2026-12-11. agnos 1.57.19 and older do not have it.
+> [ADR 0002](../adr/0002-trial-kernel-by-rename.md). agnos has its half since 1.57.20; 1.57.19 and older do not.
 
 gnoboot starts a new kernel **at most once**. Unless that kernel confirms that it came up, every later boot uses the
 previous one.
@@ -328,7 +327,8 @@ no checksum, and a file with the right length and the wrong contents looks like 
 ### What this does not do
 
 - **A kernel that hangs stays hung until someone resets the machine.** The firmware watchdog ends at `ExitBootServices`.
-  One that resets the machine or triple faults gets back to gnoboot by itself. One whose fault handler halts does not.
+  One that resets the machine or triple faults gets back to gnoboot by itself. One whose fault handler halts does not,
+  and agnos's page-fault and double-fault handlers halt.
 - `\boot\initramfs` and `\boot\cmdline` are shared by all the kernels, and are not versioned with them.
 - A kernel without the confirm code is tried once and then set aside, even if it works.
 
@@ -370,35 +370,30 @@ existing 128-byte copy buffer (it also removes that copy's 8-byte over-read as a
 side effect). **A consumer built against 0.6.1–0.7.0 must not read `0x6C`**; a
 consumer wanting the field must read `0x78` and require `struct_size >= 0x80`.
 
-**The field has never carried a valid value in any released build**, so nothing
-downstream regresses — there was no working reading to preserve.
+**The field never carried a valid value in a build released before 0.7.1**, so
+nothing downstream regressed — there was no working reading to preserve.
 
-### E2 — agnos reads `struct_size` as a `u64` *(agnos, cross-repo)*
+### E2 — agnos read `struct_size` as a `u64` *(agnos, cross-repo)*
 
-`kernel/arch/x86_64/mbi.cyr` does `var ssz = load64(src + 8)`. Per § 2 that
-captures `struct_size | (flags << 32)`. Since `flags` is non-zero on every boot
-where a framebuffer was found, `ssz` is always ≳ 2³², so:
+Through agnos 1.57.19 `kernel/arch/x86_64/mbi.cyr` did `var ssz = load64(src + 8)`.
+Per § 2 that captures `struct_size | (flags << 32)`. Since `flags` is non-zero on
+every boot where a framebuffer was found, `ssz` was always ≳ 2³², so:
 
-- `if (ssz >= 0x78)` passes for the wrong reason;
-- `n = min(ssz, 128)` is **always 128**.
+- `if (ssz >= 0x78)` passed for the wrong reason;
+- `n = min(ssz, 128)` was **always 128**.
 
 The clamp was added specifically to stop a fixed 128-byte copy from over-reading
-gnoboot's 120-byte struct — its own comment says so. **Reading the field as a
-`u64` makes that fix inert**, and the 8-byte over-read it was written to remove
-still happens on every boot.
+gnoboot's 120-byte struct, as it was through 0.7.0. **Reading the field as a
+`u64` made that fix inert**, so agnos had **no working bound** from
+`struct_size`, which is the one mechanism § 6 relies on for forward
+compatibility. With gnoboot 0.7.1 and later, whose struct is 128 bytes, the copy
+was right *by accident*.
 
-Benign today: the over-read stays inside gnoboot's `.data` and nothing consumes
-those 8 bytes. But it means agnos has **no working bound** from `struct_size`,
-which is the one mechanism § 6 relies on for forward compatibility.
-
-**Status: fixed in the agnos tree for 1.57.20**, not released on 2026-12-11.
-
-**Fix (agnos-side)**: `load32(src + 8)`. One token. Filed here rather than
-changed, because gnoboot does not modify agnos.
-
-Note the interaction with **E1**: if gnoboot grows to 128 bytes, current agnos
-copies exactly 128 and is correct *by accident*. Fixing E2 makes it correct on
-purpose, and is what lets the struct grow again after that.
+**Status: FIXED in agnos 1.57.20**, which reads `load32(src + 8)`. Checked under
+OVMF for gnoboot 0.10.1, with a modified copy whose `struct_size` says 112:
+agnos 1.57.14 accepts the struct, and agnos 1.58.2 refuses it, as § 6 requires.
+The struct can grow again: 1.57.20 and later take the first 128 bytes of a
+larger one.
 
 ### E3 — `flags` bit 0 (`serial`) is specified but never set *(gnoboot)*
 

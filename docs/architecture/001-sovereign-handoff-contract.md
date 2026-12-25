@@ -61,9 +61,10 @@ about the code rather than the wire:
 - **The struct lives in the gnoboot binary's globals**, populated at runtime —
   not in fresh `AllocatePages` memory. It is small, and post-EBS it is
   conventional RAM classified `EfiLoaderCode`/`EfiLoaderData` in the memmap. The
-  same is true of the memory map buffer that `memmap_phys` points at. **The
-  kernel must copy both before reclaiming loader memory** — see the spec's § 7
-  for the full ownership table.
+  memory map that `memmap_phys` points at was in the globals too until v0.9.0,
+  and has an `EfiLoaderData` allocation of its own since. **The kernel must copy
+  both before reclaiming loader memory** — see the spec's § 7 for the full
+  ownership table.
 
 ## Constraints implied
 
@@ -90,8 +91,8 @@ about the code rather than the wire:
    RAX/RCX/RSI/etc. The kernel sets up its own stack at `0x200000`
    (first non-shim instruction), so RSP is also implicitly scratch.
 5. **The struct must outlive `ExitBootServices`.** Cyrius globals
-   live in `.bss`, mapped into the loader's address space, which
-   *post-EBS* is conventional RAM. The kernel reads the struct from
+   live in the image's writable `.rdata` section, mapped into the
+   loader's address space, which *post-EBS* is conventional RAM. The kernel reads the struct from
    physical `&boot_info` (= load-time virtual = post-EBS physical,
    under UEFI's identity map). The struct stays valid until either
    the kernel reclaims `EfiLoaderData` regions or it overwrites the

@@ -27,8 +27,11 @@ jobs:
         run: |
           set -e
           export CYRIUS_VERSION="$(grep -oP '(?<=^cyrius = ")[^"]+' cyrius.cyml)"
-          curl -fsSL --retry 5 --retry-all-errors \
-            "https://github.com/MacCracken/cyrius/releases/download/$CYRIUS_VERSION/install.sh" | sh
+          # Download, then run. In `curl … | sh` a failed download is an
+          # empty script, which succeeds.
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/install.sh" \
+            "https://github.com/MacCracken/cyrius/releases/download/$CYRIUS_VERSION/install.sh"
+          sh "$RUNNER_TEMP/install.sh"
           echo "$HOME/.cyrius/bin" >> $GITHUB_PATH
           echo "CYRIUS_HOME=$HOME/.cyrius" >> $GITHUB_ENV
           "$HOME/.cyrius/bin/cyrius" --version || {
@@ -38,6 +41,11 @@ jobs:
             ls -la "$HOME/.cyrius/bin/" 2>/dev/null || echo "  (no $HOME/.cyrius/bin/ — install never ran)"
             exit 1
           }
+
+      - name: Vendored stdlib matches the pin
+        # lib/ and cyrius.lock against the toolchain cyrius.cyml names. Before
+        # the build, because the build writes both.
+        run: cyrius deps --locked
 
       - name: Build (UEFI Application)
         run: |
@@ -66,7 +74,7 @@ jobs:
       - name: Fetch agnos kernel (pinned in tests/AGNOS_VERSION)
         # The boot gates need a real ELF64: the 4-byte stub fails before
         # the handoff banner prints. Exported as AGNOS_KERNEL, which all
-        # three gates read.
+        # five boot gates below read.
         run: |
           kernel="$(sh tests/fetch_agnos.sh)"
           echo "AGNOS_KERNEL=$kernel" >> "$GITHUB_ENV"

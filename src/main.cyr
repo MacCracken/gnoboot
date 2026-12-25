@@ -21,7 +21,7 @@ include "lib/fnptr.cyr"
 
 # === UTF-16LE strings ====================================================
 
-# "gnoboot v0.10.0: handing off to kernel\r\n\0" — 41 CHAR16 = 82 bytes; N=11 → 88.
+# "gnoboot v0.10.1: handing off to kernel\r\n\0" — 41 CHAR16 = 82 bytes; N=11 → 88.
 # Version string is hand-synced with `VERSION` + `cyrius.cyml` at every
 # release tag; see CLAUDE.md § Release Checklist. The OVMF smoke test's
 # default EXPECT matches the literal "gnoboot v<VERSION>" prefix here.
@@ -29,7 +29,7 @@ var msg_pre[11] = {
     0x67,0x00, 0x6E,0x00, 0x6F,0x00, 0x62,0x00,     # 'gnob'
     0x6F,0x00, 0x6F,0x00, 0x74,0x00, 0x20,0x00,     # 'oot '
     0x76,0x00, 0x30,0x00, 0x2E,0x00, 0x31,0x00,     # 'v0.1'
-    0x30,0x00, 0x2E,0x00, 0x30,0x00, 0x3A,0x00,     # '0.0:'
+    0x30,0x00, 0x2E,0x00, 0x31,0x00, 0x3A,0x00,     # '0.1:'
     0x20,0x00, 0x68,0x00, 0x61,0x00, 0x6E,0x00,     # ' han'
     0x64,0x00, 0x69,0x00, 0x6E,0x00, 0x67,0x00,     # 'ding'
     0x20,0x00, 0x6F,0x00, 0x66,0x00, 0x66,0x00,     # ' off'
@@ -190,7 +190,7 @@ var acpi10_guid[2] = {
 
 # === Sovereign boot-info struct ==========================================
 # Layout per agnosticos/docs/development/path-c-sovereign-uefi.md § Handoff.
-# 120 bytes total (112 inlined fields + 8-byte END tag).
+# 128 bytes since v0.7.1. Flat: every field is at a fixed offset.
 #
 # Layout version 2 (v0.1.0+ canary build) — bumped from v1 to inline the
 # framebuffer fields at 0x48-0x60. Originally framebuffer was a type=1
@@ -260,15 +260,14 @@ var acpi10_guid[2] = {
 #                                 for ET_EXEC. Read with flags bit 2 to know
 #                                 whether it was randomized or fell back.)
 #
-# ⚠ THERE IS NO TAG STREAM AND NO END TERMINATOR — this is a FLAT 120-byte
+# ⚠ THERE IS NO TAG STREAM AND NO END TERMINATOR — this is a FLAT
 # struct. Until v0.6.0 the last 8 bytes were documented (and zero-filled) as a
 # type=0 END tag; the v0.6.0 kernel_base store at 0x70 overwrote it, so a
 # consumer walking tags from 0x70 would read type=low32(kernel_base) with
 # size=0 and spin or run off the end. Nothing shipped walks tags — agnos reads
 # fixed offsets only — but the comment claimed a terminator that had not
-# existed for two releases (audit 2026-08-29 finding F5). Recorded here as
-# fact; the *decision* about whether boot_info ever grows a real tag stream
-# belongs to the M4 handoff-protocol spec, which is blocked on exactly this.
+# existed for two releases (audit 2026-08-29 finding F5). There will not be one:
+# handoff-protocol.md § 6.
 # Every field above is at a FIXED offset. struct_size (0x08) = 128 = the whole
 # thing. Do not add a walker. The authoritative contract is
 # docs/standards/handoff-protocol.md — this comment is a mirror of it, not a

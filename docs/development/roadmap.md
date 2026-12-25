@@ -4,28 +4,24 @@
 > [`state.md`](state.md), history in [`CHANGELOG.md`](../../CHANGELOG.md). Shipped
 > work does not stay here.
 
-**Released: 0.9.0.** Next: **0.10.0**, cut on 2026-12-11 and awaiting its tag.
+**Released: 0.10.1** (2026-12-24).
 
 | Release | Theme | Closes |
 |---|---|---|
-| **0.10.0** | A new kernel is tried once | gnoboot's half of [one kernel path and no way back](issues/2026-12-10-one-kernel-path-and-no-way-back.md) |
-| 0.10.x | Handoff contract closure | errata E2 and E3 |
+| 0.10.x | Handoff contract closure | erratum E3 |
 | 1.0.0 | Handoff contract freeze | the v1.0 criteria below |
 
-## 0.10.0 — Trial kernel with a way back
+## Still open from 0.10.0 — the trial kernel
 
 A new kernel is started once. Unless it confirms that it came up, the next boot is the previous kernel.
 [ADR 0002](../adr/0002-trial-kernel-by-rename.md) has the reasons and
 [`handoff-protocol.md` § 9](../standards/handoff-protocol.md) the contract.
 
-- [x] **gnoboot's half**, tested under OVMF: `tests/trial_boot.py`. Its CI step has not run on GitHub yet.
-- [ ] **agnos's half:** confirm a trial, and install `\boot\agnos.new`. Built in the agnos tree for 1.57.20, with its own
-      smoke (`scripts/smoke/esp-trial-smoke.sh`), and not released. `ark` does not use it yet. Until a release has it,
-      every trial ends after one boot.
-- [ ] **Tag 0.10.0.** agnos 1.57.20 refuses to install a kernel unless `flags` bit 5 (`trial_capable`) is set, and 0.9.0
-      does not set it. Until this is out, a kernel cannot be installed from agnos at all.
-- [ ] **On iron.** This is gnoboot's first write to the ESP, through a firmware driver OVMF cannot stand in for. The
-      issue lists what to check.
+- [ ] **`ark` does not install kernels yet.** What it needs is released: agnos 1.57.20 installs `\boot\agnos.new` and
+      confirms a trial (`boot_kernel`#116), and cyrius 6.7.23 wraps the call as `sys_boot_kernel`. ark 1.5.4 does not call
+      it.
+- [ ] **On iron.** This is gnoboot's first write to the ESP, through a firmware driver OVMF cannot stand in for.
+      [The issue](issues/2026-12-10-one-kernel-path-and-no-way-back.md) lists what to check.
 
 ## 0.10.x — Handoff contract closure
 
@@ -33,10 +29,6 @@ The spec requires each erratum closed or consciously accepted before the freeze.
 
 - [ ] **E3 (gnoboot):** `flags` bit 0 `serial` is specified but no release has ever
       set it. Give it a meaning or retire it.
-- [ ] **E2 (agnos):** `kernel/arch/x86_64/mbi.cyr` reads `struct_size` with `load64`
-      through agnos 1.57.19, so its bound is inert. Fixed in the agnos tree for
-      1.57.20. Close it when that is released.
-- [ ] Refresh the spec's § 8 consumer status, which still describes agnos 1.56.52.
 
 ## 1.0.0 — Handoff contract freeze
 
@@ -48,14 +40,16 @@ spinoffs) can then depend on a stable boot ABI.
       locked, spec § Errata empty or consciously accepted.
 - [ ] **Public surface frozen:** gnoboot is a binary, so this means the handoff
       contract and the ESP paths it reads, all documented. The trial kernel added three
-      paths and three `flags` bits. Do not freeze them before agnos has used them.
+      paths and three `flags` bits. agnos uses them since 1.57.20, under QEMU only. Do
+      not freeze them before a kernel has been installed and confirmed on iron.
 - [ ] **Test coverage adequate:** 0.8.2 and 0.8.3 shipped, and structural and OVMF
       gates green in CI.
 - [ ] **Iron-verified on 2+ platforms:** NUC AMD plus at least one other Zen or
       Intel UEFI box. QEMU-OVMF passes are *necessary but not sufficient*. Do not
-      save this for the end: no release since 0.7.3 has been burned, and two things
-      the next burn must check have changed since: the entry sequence at 0.7.3 and
-      where the memory map lives at 0.9.0.
+      save this for the end: no release since 0.7.3 has been burned, and the next burn
+      has these changes to check: the entry sequence at 0.7.3, where the memory map
+      lives at 0.9.0, how the kernel file is loaded and the write to the ESP at
+      0.10.0, and at 0.10.1 the variables that the firmware now has to clear.
 - [ ] **Security audit re-run:** the 2026-08-29 pass predates all of the hardening
       it scoped.
 - [ ] **CHANGELOG complete:** all 17 tags have a section as of 0.8.1. Still to check
@@ -65,10 +59,6 @@ spinoffs) can then depend on a stable boot ABI.
 
 ## Not gating v1.0
 
-- **Restoring `stdlib = ["fnptr"]`.** Commented out in `cyrius.cyml` since v0.7.3 and
-  waiting on a cyrius fix; still failing at 6.7.18. Details in `state.md`
-  § Dependencies. Once a fixed cyrius is pinned, uncomment it, run `cyrius lib sync`,
-  and confirm `lib/` stays one file and the image hash does not move.
 - **agnos-side readers.** gnoboot fills these; acting on them is kernel work. The
   `initramfs_phys`/`size` and `cmdline_phys` fields are diagnostic-only there, and
   the kernel side tracks the agnosticos read-only live `.iso` path
@@ -80,7 +70,8 @@ spinoffs) can then depend on a stable boot ABI.
 - **Verbose diagnostic mode (M6).** No v1.0 criterion needs it, and it must be
   re-scoped before building: it is specced as serial output, archaemenid has no
   serial cable, and the `/boot/gnoboot.cfg` that toggles it does not exist.
-- **aarch64 UEFI port (M8).** Blocked: cyrius has no aarch64 EFI emit. No v1.0
+- **aarch64 UEFI port (M8).** Blocked: cyrius has no aarch64 EFI emit. 6.7.24 still
+  answers `CYRIUS_TARGET_EFI=1 requires the x86_64 backend`. No v1.0
   criterion needs it either, and because `boot_info` growth is append-only, anything
   the port adds can land after the freeze. It also needs AAPCS64 firmware calls and a
   decision on Pi 4 device-tree handling.
@@ -97,9 +88,12 @@ UEFI Secure Boot integration. gnoboot signed by a custom CA; kernel
 binary signed by the same CA; gnoboot verifies the kernel signature
 before AllocatePages. Closes the firmware-to-kernel trust chain
 under "no firmware compromise, no kernel tampering" assumptions.
-Real engineering — cyrius needs to emit signed PE-COFF Authenticode
-sections, AGNOS needs to integrate with Microsoft 3rd-party UEFI CA
-(or self-managed KEK/PK on supported hardware).
+Real engineering. The toolchain half exists: `cyrius sign-efi` signs a PE
+image (Authenticode, RSA), and signs this one at 6.7.24. Images signed by
+6.7.18 or older were refused by EDK2 (cyrius 6.7.19 changelog), and no signed
+gnoboot has been booted yet. What is left: verifying the kernel's signature,
+the key and certificate, and Microsoft's 3rd-party UEFI CA (or self-managed
+KEK/PK on supported hardware).
 
 ### Multi-kernel selection menu
 

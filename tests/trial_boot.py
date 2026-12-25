@@ -10,8 +10,10 @@ name and all 128 bytes of boot_info on COM1, then resets, hangs or triple
 faults. So what started is reported by the kernel itself, not by gnoboot. The
 `agnos` case uses a real kernel.
 
-agnos cannot confirm a trial yet, so `confirm` below does it from the host with
-mtools, step by step as the contract says.
+agnos confirms a trial by itself since 1.57.20, but only once a program from its
+root file system has run, and these disks have none. So `confirm` below does it
+from the host with mtools, step by step as the contract says. The `agnos` case
+does check that the kernel read its flags, so it needs 1.57.20 or newer.
 
 Usage:
   tests/trial_boot.py                     # everything
@@ -728,6 +730,7 @@ def case_agnos(rig):
         e = rig.esp(agnos=kernel, new=new)
         text = rig.boot(e, until="Launching kybernet", limit=BOOT_LIMIT * 2)
         check(new_s in text and "Launching kybernet" in text, "the new agnos did not come up", text)
+        check("a new kernel on its one trial" in text, "agnos does not say that it is on trial", text)
         expect_files(e, agnos=kernel, try_=new)
         list(confirm(e, USUAL | TRIAL))
         text = rig.boot(e, until="Launching kybernet", limit=BOOT_LIMIT * 2)

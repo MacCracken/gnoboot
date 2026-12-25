@@ -8,8 +8,8 @@ path, see the [README](../../README.md) and the
 ## Prerequisites
 
 - **Cyrius toolchain** at the version pinned in `cyrius.cyml`.
-  Install via `cyriusly install <version>` or the canonical
-  `curl ...install.sh | sh` pattern that CI uses.
+  Install via `cyriusly install <version>`, or with that release's
+  `install.sh` as CI does (`.github/workflows/ci.yml`).
 - **OVMF firmware** for runtime testing (Arch: `pacman -S edk2-ovmf`;
   Ubuntu: `apt install ovmf`).
 - **Disk-image tools** for the OVMF runtime gate: `parted`, `mtools`,
@@ -57,7 +57,7 @@ tests/ovmf_smoke.sh
 Builds a 64 MB GPT disk image with a single FAT32 ESP partition,
 drops in `\EFI\BOOT\BOOTX64.EFI` (your `build/BOOTX64.EFI`) and
 optionally `\boot\agnos` (the AGNOS kernel from
-`/home/macro/Repos/agnos/build/agnos` if present, else a 4-byte
+`../agnos/build/agnos` if present, else a 4-byte
 synthetic stub), boots under `qemu-system-x86_64 -cpu max -machine q35`
 with OVMF firmware. Greps the firmware ConOut serial output for the
 expected banner.
@@ -79,7 +79,8 @@ handoff is working), not just gnoboot's banner.
   (byte-array literals), EFI GUIDs, `efi_print` helper,
   `fn efi_main(handle, st)`.
 - `lib/fnptr.cyr` — vendored cyrius stdlib (`fncallN` MS x64
-  firmware-call dispatch). Auto-resolved by `cyrius deps`.
+  firmware-call dispatch), declared in `cyrius.cyml` and recorded in
+  `cyrius.lock`. `cyrius lib sync` copies it from the pinned toolchain.
 - `tests/verify_pe.sh` — fast structural gate.
 - `tests/ovmf_smoke.sh` — runtime gate.
 - `tests/trial_boot.py` — a new kernel is tried once, and the old one comes
@@ -110,10 +111,10 @@ in a new architecture note and `include` it from `src/main.cyr`.
 ## Releasing
 
 ```sh
-# Bump VERSION
+# Bump VERSION, and the version digits of msg_pre in src/main.cyr
 echo "0.1.1" > VERSION
 
-# Add a CHANGELOG entry above [Unreleased] for the new version
+# Add a CHANGELOG section for the new version, below [Unreleased]
 $EDITOR CHANGELOG.md
 
 # Tag and push (user-side; gnoboot agents don't push)
@@ -123,7 +124,7 @@ git push origin main --tags
 
 The `release.yml` workflow on tag push:
 
-1. Runs `ci.yml` as a gate (structural + OVMF smoke).
+1. Runs `ci.yml` as a gate (structural + every boot gate except `tests/kaslr.sh`).
 2. Verifies `VERSION` matches the tag.
 3. Builds `build/BOOTX64.EFI`.
 4. Stages `release/BOOTX64.EFI` + `release/gnoboot-X.Y.Z-x86_64-efi.efi`

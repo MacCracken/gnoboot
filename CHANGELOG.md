@@ -6,6 +6,62 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.1] — 2026-12-24
+
+gnoboot moves to cyrius 6.7.24. The handoff contract does not change, and the source differs from 0.10.0
+only in the version digit of the banner and in comments. The image does change, because the new compiler
+writes it differently.
+
+### Changed
+
+- **The pinned cyrius is 6.7.24** (was 6.7.18), and the image shrinks from 27,648 to 20,992 bytes. The
+  code takes 17,408 bytes of the file instead of 21,504, and the variables 1,536 instead of 4,096.
+- **The firmware now clears part of gnoboot's memory.** The last 2,304 bytes of variables all start at
+  zero, and they are no longer stored in the file. PE/COFF makes the loader fill them with zeros. OVMF
+  does, tested with the memory filled with `0xAF` before the firmware ran. **This has not run on iron.**
+- **The boot gates use the released agnos 1.58.2** (was 1.57.14). It is the first kernel they boot that
+  reads the three trial `flags` bits, so `tests/trial_boot.py` now also checks that a real agnos says it
+  is on trial. That check needs agnos 1.57.20 or newer.
+- `cyrius.lock` is tracked, and CI starts with `cyrius deps --locked`. It fails when `lib/` or the lock is
+  not what the pinned toolchain gives.
+
+### Fixed
+
+- **`stdlib = ["fnptr"]` is declared again.** It was commented out at 0.7.3, because a cyrius fault made
+  every build fail with it. cyrius 6.7.22 fixed that. The image is the same with and without the line, and
+  `lib/` can be updated with a plain `cyrius lib sync` again.
+- **A failed download of the cyrius installer stops the workflow there.** Both workflows piped it into
+  `sh`, and an empty script succeeds. They now download it first and then run it.
+- `tests/kaslr.sh` ignored `QEMU_TIMEOUT` for its boot without `RDRAND` and always waited 20 seconds, which
+  a loaded host does not make. It now uses the variable; the default is still 20.
+
+### Documentation
+
+- **Erratum E2 is closed.** agnos read `struct_size` with the `flags` next to it, so its length check did
+  nothing. agnos 1.57.20 fixed that. Given a `struct_size` of 112, agnos 1.57.14 accepts the struct and
+  1.58.2 refuses it, as the contract says.
+- The contract's list of what agnos reads (`docs/standards/handoff-protocol.md` § 8) describes agnos
+  1.58.2; it described 1.56.52. § 9 says that agnos has its half of the trial boot since 1.57.20.
+- The trial-boot issue, the roadmap and `state.md` say that 0.10.0 is released and what is left: `ark`
+  does not install kernels yet, and none of this has run on iron.
+- The README described 0.1.0. It, the getting-started guide and one architecture note are corrected.
+
+### Verified
+
+Under OVMF only. **Not run on iron.**
+
+- Every CI step passes with agnos 1.58.2: the lock check, the build, the structural gate, OVMF smoke,
+  `malformed_kernel.sh` **18/18**, `multi_ptload.sh`, `pre_ebs.sh` and `trial_boot.py` **106/106**. The
+  boot gates were run first on the 0.10.0 source with cyrius 6.7.18 and agnos 1.57.14, with the same
+  counts.
+- `kaslr.sh` passes, and `multi_ptload.sh` passes on a PIE kernel, both with a kernel built from agnos's
+  current source. `cyrius test`, `bench` and `fuzz` pass.
+- The new check in `trial_boot.py` fails with agnos 1.57.14, which does not read the flag.
+- `cyrius deps --locked` fails on an edited `lib/fnptr.cyr`, on a pin moved without its library, and with
+  no lock.
+- Disassembled: the entry, the two `RDRAND` helpers and the handoff. Nothing between `mov rdi,rax` and
+  `jmp rax` writes RDI.
+
 ## [0.10.0] — 2026-12-11
 
 A new kernel is tried once, and the old one comes back unless the new one confirms that it came up.
